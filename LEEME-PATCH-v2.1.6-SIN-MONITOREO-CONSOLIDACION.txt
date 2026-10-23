@@ -1,0 +1,124 @@
+============================================================================
+ CMMS-BioAI — PATCH v2.1.6 — Consolidación: estado de OT 'En Monitoreo'
+ FUERA del sistema (migración idempotente + mensaje de bitácora v2.1.6)
+============================================================================
+Fecha: 2026-10-23
+Base:  v2.1.5 (commit 84dd85e, "PATCH v2.1.5: Pausa Técnica en UI + Sección IA en OT")
+
+IMPORTANTE — LEER PRIMERO
+-------------------------
+La eliminación del estado de OT 'En Monitoreo' YA ESTABA IMPLEMENTADA desde
+el patch v2.1.3 ("sin-monitoreo", incluido en tu commit c7d74c4):
+  · La migración _migrate_eliminar_en_monitoreo() existe en database.py,
+    corre SOLA al arrancar el backend y es idempotente.
+  · El endpoint POST /ordenes/{id}/monitorear fue eliminado (404).
+  · La seed ya crea 5 estados (sin 'En Monitoreo').
+  · El frontend ya no muestra la opción (los desplegables se llenan desde
+    GET /ordenes/estados/).
+
+Este patch v2.1.6 CONSOLIDA ese trabajo y añade lo que faltaba:
+
+  1. MENSAJE DE BITÁCORA EXACTO v2.1.6 (database.py):
+     "Migración v2.1.6: Estado 'En Monitoreo' deprecado. OT cerrada
+      automáticamente."
+     · Solo aplica a OTs migradas DESPUÉS de aplicar este patch (p. ej.
+       si algún día restauras un backup antiguo con OTs en monitoreo).
+     · Las OTs que ya fueron cerradas automáticamente en v2.1.3 (¿tu
+       OT 116 "mesa trabada"?) CONSERVAN su evento histórico con el texto
+       v2.1.3 — la migración es idempotente y NO re-escribe ni duplica
+       bitácora (protección v2.1.3 contra doble conteo).
+  2. MENSAJES DE CONSOLA v2.1.6 en la migración y en el runner manual.
+  3. versiones.txt: filas nuevas v2.1.4, v2.1.5 y v2.1.6 (las dos primeras
+     faltaban por registrar).
+  4. NUEVO backend/prueba_migracion_v216.py: prueba reproducible de la
+     migración sobre BD temporal (16 checks) — simula una BD legacy con
+     2 OTs en 'En Monitoreo' (una con pausa técnica abierta y sin fecha
+     de resolución + evento previo de bitácora) y corre la migración
+     3 VECES para probar la idempotencia.
+
+ARCHIVOS DEL PATCH (carpeta backend\)
+-------------------------------------
+  backend/database.py                        REEMPLAZAR (mensaje v2.1.6)
+  backend/migrar_v213_eliminar_monitoreo.py  REEMPLAZAR (banner v2.1.6;
+                                             el nombre se conserva por
+                                             continuidad histórica)
+  backend/prueba_migracion_v216.py           NUEVO (prueba de migración)
+  backend/versiones.txt                      REEMPLAZAR (filas 2.1.4/5/6)
+
+FRONTEND: SIN CAMBIOS DE CÓDIGO (y así debe ser)
+------------------------------------------------
+Los desplegables de estado de OT (filtro de Órdenes, formularios, badges)
+se llenan desde GET /ordenes/estados/, que ya responde 5 estados — la
+opción 'En Monitoreo' desaparece sola. Verificado en el código (grep):
+  · OrdenesView.vue: los únicos usos de estados son estadosOT (API).
+  · PlanificacionView.vue: solo un comentario histórico ("el catálogo
+    tiene 5 estados — 'En Monitoreo' fue eliminado").
+  · AyudaView.vue: solo notas de changelog históricas (documentación).
+  · Ningún .vue contiene 'En Monitoreo' como opción de UI.
+Por eso NO se toca ningún archivo de frontend en v2.1.6 (no hace falta
+recompilar con npm; si quieres igual: npm run build).
+
+CÓMO APLICAR (Windows)
+----------------------
+  1. CERRAR el backend si está corriendo (Ctrl+C en uvicorn).
+  2. Copiar los 4 archivos del patch sobre D:\cmmsbioai\backend\
+     (sobrescribir; prueba_migracion_v216.py es nuevo).
+  3. ARRANCAR el backend:
+       cd D:\cmmsbioai\backend
+       venv\Scripts\activate
+       uvicorn main:app
+     Si tu BD ya está migrada (lo normal), NO verás mensajes de migración
+     — es el comportamiento idempotente correcto. Solo verías
+     "✅ Migración v2.1.6: N OT(s) ..." si tu BD todavía tuviera OTs en
+     'En Monitoreo' (p. ej. backup restaurado).
+  4. (Opcional, sin levantar el server):
+       python migrar_v213_eliminar_monitoreo.py
+     Si no imprime ningún ✅, tu BD ya estaba migrada.
+
+QUÉ VERIFICAR EN TU INSTALACIÓN
+-------------------------------
+  1. python prueba_flujo_v111.py      → 51/51  (VALIDADO en sandbox ✓)
+  2. python prueba_migracion_v216.py  → 16/16  (VALIDADO en sandbox ✓)
+  3. GET /ordenes/estados/            → 5 estados, sin 'En Monitoreo'
+  4. OT 116 ("mesa trabada"): debe aparecer 'Completada' con un evento
+     accion='cierre_automatico' en su bitácora (usuario='sistema').
+     Si la cierra v2.1.3, el comentario dirá "Migración v2.1.3: ..." —
+     es el evento histórico original y NO debe duplicarse.
+  5. El estado de EQUIPO 'En Monitoreo' (tabla estadoequipo, id 10,
+     equipos con sensores IoT) SIGUE VIGENTE — es un concepto distinto
+     y esta migración nunca lo toca.
+
+QUÉ NO CAMBIA
+-------------
+  · Los otros 5 estados de OT (Abierta, En Proceso, Esp. Repuesto,
+    Completada, Cancelada) intactos.
+  · R1-R8 del flujo OT, reincidencias, R8 repuestos/costos: intactos.
+  · Pausa Técnica v2.1.5 (pausar-tecnica/reanudar-tecnica/ia/feedback):
+    intacta.
+  · Motor de métricas v2.1.3 (MTBF/MTTR/Disponibilidad): SIN cambios.
+  · Catálogo de 11 estados de EQUIPO: SIN cambios.
+
+VALIDACIÓN EN SANDBOX (BD temporal, no toca tu cmms_bioai.db)
+-------------------------------------------------------------
+  · prueba_flujo_v111.py ............ 51/51 OK (misma cantidad de checks
+    que siempre; sección C verifica la eliminación: catálogo 5 estados,
+    /monitorear 404, lápiz OK, cierre directo En Proceso→Completada).
+  · prueba_migracion_v216.py ........ 16/16 OK:
+      - BD legacy simulada (6 estados, 2 OTs en monitoreo, pausa técnica
+        abierta, OT sin fecha_resolución, evento previo en bitácora).
+      - 1ª corrida: ambas → Completada; sello R5 solo en la que faltaba;
+        pausa cerrada; texto EXACTO v2.1.6; historial previo intacto;
+        catálogo 6→5; estado de EQUIPO 'En Monitoreo' vigente;
+        /monitorear → 404.
+      - 2ª corrida (create_db_and_tables = reiniciar uvicorn) y 3ª
+        (función directa): SIN error y SIN duplicar eventos.
+  · py_compile OK en los 3 archivos .py.
+  · Evidencia: SALIDA-prueba_flujo_v111-v216-sandbox.txt y
+    SALIDA-prueba_migracion_v216-sandbox.txt.
+
+COMMIT SUGERIDO
+---------------
+  git add backend/database.py backend/migrar_v213_eliminar_monitoreo.py ^
+          backend/prueba_migracion_v216.py versiones.txt
+  git commit -m "v2.1.6: consolidacion eliminacion 'En Monitoreo' - mensaje bitacora v2.1.6, versiones.txt 2.1.4/2.1.5/2.1.6, prueba_migracion_v216 (51/51 + 16/16)"
+  git push

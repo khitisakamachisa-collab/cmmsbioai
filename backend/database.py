@@ -207,7 +207,7 @@ def create_db_and_tables():
     _migrate_ordentrabajo_v111()    # v1.1.1 — Reincidencias (parent_ot_id, failure_sequence)
     _migrate_ordentrabajo_v21()     # v2.1 — Dataset de prueba (15 campos nuevos de flujo/métricas)
     _migrate_ordentrabajo_v214_pausa_tecnica()  # v2.1.5 — Pausa técnica en UI (fecha_inicio_pausa)
-    _migrate_eliminar_en_monitoreo()  # v2.1.3 — deprecación del estado de OT 'En Monitoreo'
+    _migrate_eliminar_en_monitoreo()  # v2.1.3/v2.1.6 — deprecación del estado de OT 'En Monitoreo'
     # v0.9.23: hora_creacion fue eliminada. fecha_creacion (DATETIME) se usa como campo editable.
     # Si la columna hora_creacion existe en BD anterior, se ignora (SQLModel no la lee si no está en el modelo).
 
@@ -230,6 +230,11 @@ def _migrate_eliminar_en_monitoreo():
          usuario='sistema'. El historial previo NO se toca ni se borra.
       3. El estado se elimina del catálogo estadoot (6 → 5 estados).
 
+    v2.1.6: el texto del evento de bitácora pasa a "Migración v2.1.6: ..."
+    (solo aplica a OTs migradas DESPUÉS de este cambio; las que ya fueron
+    cerradas en v2.1.3 conservan su evento histórico original — la
+    migración sigue siendo idempotente y NO duplica eventos).
+
     IMPORTANTE: el estado de EQUIPO 'En Monitoreo' (tabla estadoequipo,
     equipo con sensores IoT activos) es un concepto DISTINTO y sigue
     vigente — esta migración no lo toca."""
@@ -241,7 +246,7 @@ def _migrate_eliminar_en_monitoreo():
         est_comp = session.exec(
             select(EstadoOT).where(EstadoOT.nombre_estado == "Completada")).first()
         if not est_comp:
-            print("⚠ Migración v2.1.3: el catálogo no tiene 'Completada'; "
+            print("⚠ Migración v2.1.6: el catálogo no tiene 'Completada'; "
                   "no se migran OTs ni se elimina 'En Monitoreo'.")
             return
         ots = session.exec(
@@ -259,15 +264,15 @@ def _migrate_eliminar_en_monitoreo():
                 usuario="sistema",
                 estado_anterior=est_mon.nombre_estado,
                 estado_nuevo=est_comp.nombre_estado,
-                comentario=("Migración v2.1.3: Estado 'En Monitoreo' deprecado. "
+                comentario=("Migración v2.1.6: Estado 'En Monitoreo' deprecado. "
                             "OT cerrada automáticamente."),
             ))
         session.delete(est_mon)
         session.commit()
         if ots:
-            print(f"✅ Migración v2.1.3: {len(ots)} OT(s) 'En Monitoreo' → 'Completada' "
+            print(f"✅ Migración v2.1.6: {len(ots)} OT(s) 'En Monitoreo' → 'Completada' "
                   f"(ids: {sorted(o.id for o in ots)}) con bitácora 'cierre_automatico'")
-        print("✅ Migración v2.1.3: estado de OT 'En Monitoreo' eliminado del catálogo "
+        print("✅ Migración v2.1.6: estado de OT 'En Monitoreo' eliminado del catálogo "
               "(5 estados). El estado de EQUIPO 'En Monitoreo' NO se toca.")
 
 

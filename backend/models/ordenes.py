@@ -83,6 +83,9 @@ class OrdenTrabajo(SQLModel, table=True):
     es_reparacion_inefectiva: bool = Field(default=False)      # True si falla infantil / repuesto defectuoso
     en_pausa_tecnica: bool = Field(default=False)              # True si pausada por emergencia
     motivo_pausa: Optional[str] = None                         # Emergencia_Clinica | Reasignacion_Coordinador | ...
+    # v2.1.5 (UI): instante de inicio de la pausa técnica ACTIVA (Reglas 11-14).
+    # /reanudar-tecnica acumula (ahora - fecha_inicio_pausa) en tiempo_pausa_acumulado y la limpia.
+    fecha_inicio_pausa: Optional[NaiveDatetime] = None
     tiempo_pausa_acumulado: float = Field(default=0.0)         # Horas totales en pausa
     cierre_administrativo: bool = Field(default=False)         # True si fue forzado por Coordinador
     excluida_de_MTTR: bool = Field(default=False)              # True si no cuenta para eficiencia técnica

@@ -12,8 +12,9 @@ from models.users import Usuario
 from schemas.orden_trabajo import (
     OrdenTrabajoCreate, OrdenTrabajoRead, OrdenTrabajoUpdate,
     AccionSimple, AccionAsignar, AccionComentario, AccionResolver,
-    AccionReincidencia,
+    AccionReincidencia, AccionPausaTecnica, AccionFeedback,
 )
+from models.v21 import SintomaOT, FeedbackPredictivo
 
 router = APIRouter(prefix="/ordenes", tags=["Ordenes de Trabajo"])
 
@@ -657,3 +658,179 @@ def eliminar_orden(ot_id: int, session: Session = Depends(get_session)):
     session.delete(db_ot)
     session.commit()
     return {"ok": True, "message": "Orden eliminada"}
+
+
+# ================================================================
+# v2.1.5 — PAUSA TÉCNICA (Reglas 11-14) + CICLO IA (Regla 15)
+#
+# Endpoints NUEVOS. NO modifican los existentes POST /pausar
+# (pausa logística: En Proceso → Esp. Repuesto, alimenta el KPI de
+# espera de repuestos) ni POST /reanudar (Esp. Repuesto → En Proceso),
+# cuya semántica está validada por el motor de métricas v2.1 (38/38).
+#
+# Pausa técnica = el técnico se retira por una emergencia clínica,
+# reasignación del coordinador o falta de insumos:
+#   - en_pausa_tecnica=True + motivo_pausa + fecha_inicio_pausa=ahora
+#   - El estado principal NO cambia (sigue 'En Proceso')
+#   - Bitácora: accion='pausada' con estado_anterior=estado_nuevo=
+#     'En Proceso' (pares que el motor ya interpreta como pausa técnica;
+#     el v2.1.3 toma máx(tiempo_pausa_acumulado, espera bitácora) → sin
+#     doble conteo)
+# ================================================================
+
+_MOTIVOS_PAUSA_TEC = {"Emergencia_Clinica", "Reasignacion_Coordinador",
+                      "Falta_de_Insumos", "Otro"}
+_VEREDICTOS_IA = {"Confirmada", "Falsa_Alarma", "Parcial"}
+
+
+@router.put("/{ot_id}/pausar-tecnica", response_model=OrdenTrabajoRead)
+def pausar_tecnica(ot_id: int, accion: AccionPausaTecnica, session: Session = Depends(get_session)):
+    """Pausa TÉCNICA (Reglas 11-14). Establece en_pausa_tecnica=True,
+    guarda motivo_pausa y fecha_inicio_pausa=ahora. El estado principal
+    NO cambia: la OT sigue 'En Proceso' (NO 'Esp. Repuesto').
+    Bitácora: accion='pausada', 'En Proceso' → 'En Proceso',
+    comentario='Pausa técnica: <motivo>'."""
+    db_ot = _get_ot(session, ot_id)
+    actual = _nombre_estado(session, db_ot.estado_id)
+
+    if actual != ESTADO_EN_PROCESO:
+        raise HTTPException(status_code=400,
+            detail=f"Solo una OT 'En Proceso' puede pausarse técnicamente (actual: '{actual}').")
+    if db_ot.en_pausa_tecnica:
+        raise HTTPException(status_code=400,
+            detail="La OT ya está en pausa técnica. Use /reanudar-tecnica primero.")
+    if not accion.motivo_pausa or not accion.motivo_pausa.strip():
+        raise HTTPException(status_code=400, detail="Debe indicar el motivo de la pausa técnica.")
+
+    db_ot.en_pausa_tecnica = True
+    db_ot.motivo_pausa = accion.motivo_pausa.strip()
+    db_ot.fecha_inicio_pausa = datetime.now()
+
+    comentario = f"Pausa técnica: {db_ot.motivo_pausa}"
+    if accion.comentario_pausa and accion.comentario_pausa.strip():
+        comentario += f" — {accion.comentario_pausa.strip()}"
+    _bitacora(session, db_ot, "pausada", estado_anterior=actual, estado_nuevo=actual,
+              comentario=comentario, usuario=accion.usuario)
+    session.add(db_ot)
+    session.commit()
+    return _orden_response(session, db_ot)
+
+
+@router.put("/{ot_id}/reanudar-tecnica", response_model=OrdenTrabajoRead)
+def reanudar_tecnica(ot_id: int, accion: AccionSimple, session: Session = Depends(get_session)):
+    """Reanudación tras pausa técnica: acumula el intervalo
+    (ahora - fecha_inicio_pausa) en tiempo_pausa_acumulado (horas),
+    limpia en_pausa_tecnica y fecha_inicio_pausa. El estado sigue
+    'En Proceso'. Bitácora: accion='reanudada', 'En Proceso' → 'En Proceso'.
+    (Acepta AccionSimple: comentario/repuestos/costos opcionales — si el
+    técnico registra repuestos al volver, se descuentan aquí igual que
+    en /reanudar logística.)"""
+    db_ot = _get_ot(session, ot_id)
+    actual = _nombre_estado(session, db_ot.estado_id)
+
+    if not db_ot.en_pausa_tecnica:
+        raise HTTPException(status_code=400, detail="La OT no está en pausa técnica.")
+    if actual != ESTADO_EN_PROCESO:
+        raise HTTPException(status_code=400,
+            detail=f"Estado inesperado '{actual}': la pausa técnica solo aplica a OTs 'En Proceso'.")
+
+    horas_pausa = 0.0
+    if db_ot.fecha_inicio_pausa:
+        delta = datetime.now() - db_ot.fecha_inicio_pausa
+        horas_pausa = max(delta.total_seconds() / 3600.0, 0.0)
+    db_ot.tiempo_pausa_acumulado = round((db_ot.tiempo_pausa_acumulado or 0.0) + horas_pausa, 2)
+    db_ot.en_pausa_tecnica = False
+    db_ot.fecha_inicio_pausa = None
+
+    # R8 opcional: repuestos/costos al volver de la pausa (mismo mecanismo
+    # validado del flujo logístico; un error de stock no deja la transición a medias)
+    resumen_rc = _procesar_repuestos_costos(session, db_ot,
+                                            accion.repuestos_utilizados,
+                                            accion.costos_adicionales)
+
+    comentario = (f"Reanudación tras pausa técnica ({db_ot.motivo_pausa or 'sin motivo'}): "
+                  f"+{horas_pausa:.2f} h — acumulado: {db_ot.tiempo_pausa_acumulado:.2f} h")
+    if resumen_rc:
+        comentario += f" — {resumen_rc}"
+    if accion.comentario and accion.comentario.strip():
+        comentario += f" — {accion.comentario.strip()}"
+    _bitacora(session, db_ot, "reanudada", estado_anterior=actual, estado_nuevo=actual,
+              comentario=comentario, usuario=accion.usuario)
+    session.add(db_ot)
+    session.commit()
+    return _orden_response(session, db_ot)
+
+
+@router.get("/{ot_id}/ia")
+def diagnostico_ia(ot_id: int, session: Session = Depends(get_session)):
+    """Datos de la sección 'Diagnóstico Asistido por IA' (Regla 15):
+    síntomas anexados (tabla symptoms) + feedback predictivo de la OT.
+    visible = OT de origen Sistema/IA O con al menos un síntoma anexado."""
+    db_ot = _get_ot(session, ot_id)
+    sintomas = session.exec(
+        select(SintomaOT).where(SintomaOT.ot_id == ot_id).order_by(SintomaOT.fecha_reporte)
+    ).all()
+    feedback = session.exec(
+        select(FeedbackPredictivo).where(FeedbackPredictivo.ot_id == ot_id)
+        .order_by(FeedbackPredictivo.id.desc())
+    ).first()
+    return {
+        "visible": (db_ot.tipo_origen_ot == "Sistema/IA") or len(sintomas) > 0,
+        "tipo_origen_ot": db_ot.tipo_origen_ot,
+        "sintomas": [s.model_dump() for s in sintomas],
+        "feedback": feedback.model_dump() if feedback else None,
+    }
+
+
+@router.post("/{ot_id}/feedback")
+def registrar_feedback(ot_id: int, accion: AccionFeedback, session: Session = Depends(get_session)):
+    """Veredicto del técnico sobre la predicción de la IA (Regla 15):
+    crea/actualiza feedback_predictivo (1 fila por OT, upsert), actualiza
+    estado_validacion de los síntomas anexados y registra la bitácora.
+    Valores: Confirmada | Falsa_Alarma | Parcial."""
+    db_ot = _get_ot(session, ot_id)
+    veredicto = (accion.resultado_real_tecnico or "").strip()
+    if veredicto not in _VEREDICTOS_IA:
+        raise HTTPException(status_code=422,
+            detail=f"resultado_real_tecnico debe ser uno de {sorted(_VEREDICTOS_IA)}")
+
+    sintomas = session.exec(select(SintomaOT).where(SintomaOT.ot_id == ot_id)).all()
+    # Guard de higiene de datos: solo OTs del ciclo predictivo (Regla 15)
+    if db_ot.tipo_origen_ot != "Sistema/IA" and not sintomas:
+        raise HTTPException(status_code=400,
+            detail="Esta OT no tiene diagnóstico IA (tipo_origen_ot != 'Sistema/IA' y sin síntomas anexados).")
+
+    prediccion_original = None
+    if sintomas:
+        primera_ia = next((s for s in sintomas if s.tipo_origen == "Sistema/IA" and s.prediccion_rul), None)
+        prediccion_original = primera_ia.prediccion_rul if primera_ia else None
+
+    feedback = session.exec(
+        select(FeedbackPredictivo).where(FeedbackPredictivo.ot_id == ot_id)
+        .order_by(FeedbackPredictivo.id.desc())
+    ).first()
+    es_nuevo = feedback is None
+    if es_nuevo:
+        feedback = FeedbackPredictivo(
+            ot_id=ot_id,
+            prediccion_original_ia=prediccion_original or '{"origen": "registro_manual_tecnico"}',
+        )
+    feedback.resultado_real_tecnico = veredicto
+    session.add(feedback)
+
+    # Sincroniza la validación de los síntomas (Parcial = síntoma real, validado)
+    mapa_validacion = {"Confirmada": "Confirmado", "Falsa_Alarma": "Falsa_Alarma", "Parcial": "Confirmado"}
+    for s in sintomas:
+        s.estado_validacion = mapa_validacion[veredicto]
+        session.add(s)
+
+    actual = _nombre_estado(session, db_ot.estado_id)
+    comentario = f"Veredicto IA: {veredicto} — ciclo predictivo cerrado (Regla 15)"
+    if accion.comentario and accion.comentario.strip():
+        comentario += f" — {accion.comentario.strip()}"
+    _bitacora(session, db_ot, "feedback_ia", estado_anterior=actual, estado_nuevo=actual,
+              comentario=comentario, usuario=accion.usuario)
+    session.commit()
+    session.refresh(feedback)
+    return {"ok": True, "nuevo": es_nuevo, "sintomas_actualizados": len(sintomas),
+            "feedback": feedback.model_dump()}

@@ -1,0 +1,138 @@
+=====================================================================
+ CMMS-BioAI — PATCH v2.1.5: Pausa Técnica en UI + Sección IA en OT
+ 6 archivos (4 backend modificados + 1 script nuevo + 1 frontend)
+ Base: v2.1.3 (commit c7d74c4). Motor de métricas: NO se toca (37/37).
+ Compatible con el patch v2.1.4 (tabla MTBF de ReportesView).
+=====================================================================
+
+1) QUÉ ENTREGA
+--------------
+
+PASO 1 — Pausa Técnica (Reglas 11-14) en el detalle de la OT:
+  · Botón "⏸️ Pausar por Emergencia" (ámbar): visible en el detalle y en
+    el modal ⚡ de acciones cuando la OT está "En Proceso".
+  · Botón "▶️ Reanudar" (verde): visible SOLO si en_pausa_tecnica==True.
+  · Modal pequeño: motivo_pausa (Emergencia_Clinica / Reasignacion_
+    Coordinador / Falta_de_Insumos / Otro) + comentario opcional
+    (obligatorio si el motivo es "Otro").
+  · Badge ⏸️ junto al estado en la tabla de OTs + banner ámbar
+    "En pausa técnica desde …" dentro del detalle.
+
+PASO 2 — Sección "🤖 Diagnóstico Asistido por IA" (Regla 15):
+  · Visible si tipo_origen_ot=='Sistema/IA' O la OT tiene síntomas.
+  · Tabla de síntomas: Fecha · Origen (badge azul=Usuario / verde=
+    Sistema/IA) · Síntoma · Predicción RUL (ej. "RUL ≈ 7 días · conf. 85%")
+    · Validación (badge).
+  · Panel de feedback: si existe veredicto muestra "El técnico validó
+    esta predicción como: Confirmada / Falsa Alarma / Parcial"; si NO,
+    botón "📝 Registrar Veredicto de IA" → modal con 3 botones →
+    POST /ordenes/{id}/feedback + bitácora.
+
+PASO 3 — Bitácora limpia:
+  · Los eventos de pausa técnica usan accion='pausada'/'reanudada' con
+    estado_anterior=estado_nuevo='En Proceso' (NUNCA 'Esp. Repuesto').
+
+2) DECISIÓN DE DISEÑO IMPORTANTE (léela)
+----------------------------------------
+El endpoint existente POST /ordenes/{id}/pausar es la pausa LOGÍSTICA
+(En Proceso → Esp. Repuesto) que alimenta el KPI de espera de repuestos
+y está validado por el motor (38/38). CAMBIARLE la semántica rompería
+el flujo logístico y la regresión del motor. Por eso la pausa técnica
+se creó como endpoints NUEVOS, y el frontend los llama con PUT:
+
+  PUT  /ordenes/{id}/pausar-tecnica    (motivo_pausa, comentario_pausa)
+  PUT  /ordenes/{id}/reanudar-tecnica  (comentario opcional)
+  GET  /ordenes/{id}/ia                (síntomas + feedback, sección UI)
+  POST /ordenes/{id}/feedback          (Confirmada | Falsa_Alarma | Parcial)
+
+Garantías de compatibilidad con el motor v2.1 (validado en sandbox):
+  · El motor empareja bitácora pausada→reanudada POR OT (sin importar
+    los estados) y toma máx(tiempo_pausa_acumulado, espera bitácora)
+    → la pausa técnica alimenta MTTR activo SIN doble conteo (v2.1.3).
+  · Los pares nuevos se escriben exactamente como los del demo (OT 106).
+  · prueba_metricas_v21.py sigue dando 37/37 tras el patch.
+
+Cambios backend (4 archivos):
+  · models/ordenes.py        → campo nuevo fecha_inicio_pausa (solo eso)
+  · database.py              → migración AUTOMÁTICA _migrate_ordentrabajo_
+                               v214_pausa_tecnica (ALTER TABLE idempotente;
+                               corre al arrancar el backend — no hay que
+                               ejecutar nada a mano)
+  · schemas/orden_trabajo.py → OrdenTrabajoRead expone banderas v2.1
+                               (en_pausa_tecnica, tipo_origen_ot, etc. —
+                               solo lectura) + schemas AccionPausaTecnica
+                               y AccionFeedback
+  · api/routes/ordenes.py    → 4 endpoints nuevos al final (los existentes
+                               NO se tocaron ni una línea)
+Script nuevo: backend/prueba_flujo_v215.py (15 checks, TestClient sobre
+COPIA desechable de la BD — tu cmms_bioai.db real no se modifica).
+
+Cambios frontend (1 archivo): frontend/src/views/OrdenesView.vue
+  · Botones, banner, badge ⏸️, modal de pausa, sección IA colapsable,
+    modal de veredicto, CSS consistente con el resto del CMMS.
+  · OrdenTrabajoRead ahora trae en_pausa_tecnica → los botones se
+    muestran/ocultan según el estado real de la OT.
+
+3) INSTALACIÓN (3 minutos)
+--------------------------
+  1. Cierra backend (uvicorn) y frontend (npm run dev) si están corriendo.
+  2. Copia los archivos del patch respetando la estructura:
+        backend\models\ordenes.py
+        backend\database.py
+        backend\schemas\orden_trabajo.py
+        backend\api\routes\ordenes.py
+        backend\prueba_flujo_v215.py          (nuevo)
+        frontend\src\views\OrdenesView.vue
+     (haz .bak de los que ya tengas si tienes cambios sin subir).
+  3. Arranca el backend:  cd backend && uvicorn main:app --reload
+     → verás: "✅ Migración v2.1.5: columna 'fecha_inicio_pausa' agregada…"
+  4. Arranca el frontend:  cd frontend && npm run dev
+
+4) CÓMO PROBAR (entregable 3)
+-----------------------------
+A. Flujo completo de pausa (1 min en la UI):
+   IMPORTANTE: en el demo v2.1 la OT 106 está "Completada" (su pausa de
+   4 h es HISTÓRICA y alimenta el motor). Intentar pausarla → 400
+   "Solo una OT 'En Proceso'…" = guardrail correcto (check C3).
+   Prueba real:
+     1. OTs → Crear OT (ej. Bomba de Infusión 1, "Falla de prueba v2.1.5").
+     2. ⚡ Acciones → 👨‍🔧 Asignar técnico → ▶ Iniciar trabajo
+        (queda "En Proceso").
+     3. Abre el detalle (👁 Ver) → verás la franja ámbar con el botón
+        "⏸️ Pausar por Emergencia" → pulsa → motivo Emergencia_Clinica +
+        comentario → Pausar.
+     4. Verifica: el estado SIGUE "En Proceso" (no Esp. Repuesto), el
+        banner dice "En pausa técnica desde …", la tabla muestra ⏸️ y la
+        bitácora registra: pausada | En Proceso → En Proceso | "Pausa
+        técnica: Emergencia_Clinica — …".
+     5. Pulsa "▶️ Reanudar" → alert con horas acumuladas; la bitácora
+        registra reanudada | En Proceso → En Proceso | "…acumulado: X h".
+B. Sección IA:
+     1. Abre la OT 109 (Ventilador Mecánico, Regla 15) → sección
+        "🤖 Diagnóstico Asistido por IA" con 2 síntomas (1 Usuario azul,
+        1 Sistema/IA verde), RUL legible y "El técnico validó esta
+        predicción como: Confirmada".
+     2. Para probar el modal de veredicto (OT SIN feedback): crea otra
+        OT, ponla "En Proceso" y ejecuta en backend (opcional):
+           python -c "from database import engine; from sqlmodel import Session, select; from models.v21 import SintomaOT; from models.ordenes import OrdenTrabajo; s=Session(engine); ot=s.exec(select(OrdenTrabajo).order_by(OrdenTrabajo.id.desc())).first(); s.add(SintomaOT(ot_id=ot.id, tipo_origen='Sistema/IA', texto_sintoma='ruido extraño en el compresor', prediccion_rul='{\"dias_estimados\": 7, \"confianza\": 0.85}')); s.commit(); print('síntoma añadido a OT', ot.id)"
+        → abre su detalle → botón "📝 Registrar Veredicto de IA" →
+        elige "Falsa Alarma" → la sección muestra el veredicto y la
+        bitácora registra "Veredicto IA: Falsa_Alarma — Regla 15".
+C. Un solo comando (sin UI):  cd backend && python prueba_flujo_v215.py
+   Salida esperada: RESULTADO: 15/15 checks OK.
+D. Regresión del motor (recomendado): python prueba_metricas_v21.py
+   → 37/37 OK (sin cambios).
+
+5) ROLLBACK
+-----------
+Restaura los 5 archivos modificados desde .bak o:
+  git checkout -- backend/models/ordenes.py backend/database.py
+                  backend/schemas/orden_trabajo.py backend/api/routes/ordenes.py
+                  frontend/src/views/OrdenesView.vue
+y borra backend/prueba_flujo_v215.py. La columna fecha_inicio_pausa que
+quede en la BD es inofensiva (nullable, no la lee el motor).
+
+6) COMMIT SUGERIDO
+------------------
+  git add backend/models/ordenes.py backend/database.py backend/schemas/orden_trabajo.py backend/api/routes/ordenes.py backend/prueba_flujo_v215.py frontend/src/views/OrdenesView.vue
+  git commit -m "v2.1.5: pausa tecnica en UI (Reglas 11-14, bitacora En Proceso->En Proceso) + seccion Diagnostico IA (Regla 15) con veredicto feedback"

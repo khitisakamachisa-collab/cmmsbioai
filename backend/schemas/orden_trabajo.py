@@ -43,6 +43,17 @@ class OrdenTrabajoRead(OrdenTrabajoBase):
     # v1.1.1 (prompt "Cierre Definitivo y Reapertura"): cadena de reincidencias
     parent_ot_id: Optional[int] = None
     failure_sequence: Optional[int] = 1
+    # v2.1.5 (UI): banderas v2.1 que la interfaz necesita para mostrar/ocultar
+    # controles (pausa técnica, sección IA, badges). Solo lectura — el PUT
+    # genérico sigue SIN permitir cambiarlas (extra=forbid en OrdenTrabajoUpdate).
+    tipo_origen_ot: Optional[str] = "Usuario"          # Usuario | Sistema/IA | Programado
+    sub_estado_logistica: Optional[str] = None
+    ventana_garantia_reparacion: Optional[bool] = False
+    en_pausa_tecnica: Optional[bool] = False
+    motivo_pausa: Optional[str] = None
+    fecha_inicio_pausa: Optional[datetime] = None
+    tiempo_pausa_acumulado: Optional[float] = 0.0
+    motivo_cancelacion: Optional[str] = None
     class Config:
         from_attributes = True
 
@@ -115,4 +126,23 @@ class AccionReincidencia(BaseModel):
     """Generar OT de reincidencia desde una OT cerrada.
     motivo: qué volvió a fallar / por qué se interviene de nuevo (obligatorio)."""
     comentario: str
+    usuario: Optional[str] = None
+
+
+# ============================================================
+# v2.1.5 — Pausa técnica (Reglas 11-14) y veredicto IA (Regla 15)
+# ============================================================
+
+class AccionPausaTecnica(BaseModel):
+    """PUT /ordenes/{id}/pausar-tecnica — pausa TÉCNICA que NO cambia el
+    estado principal (la OT sigue 'En Proceso', NO 'Esp. Repuesto')."""
+    motivo_pausa: str                    # Emergencia_Clinica | Reasignacion_Coordinador | Falta_de_Insumos | Otro
+    comentario_pausa: Optional[str] = None
+    usuario: Optional[str] = None
+
+class AccionFeedback(BaseModel):
+    """POST /ordenes/{id}/feedback — veredicto del técnico sobre la predicción
+    de la IA; cierra el ciclo predictivo (Regla 15)."""
+    resultado_real_tecnico: str          # Confirmada | Falsa_Alarma | Parcial
+    comentario: Optional[str] = None
     usuario: Optional[str] = None

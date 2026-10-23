@@ -132,7 +132,7 @@ const usuarioActual = (() => {
 // Debe reflejar TRANSICIONES_VALIDAS del backend (ordenes.py) — v2.1.3 (5 estados)
 const ACCIONES_POR_ESTADO = {
   'Abierta':       ['asignar', 'iniciar', 'cancelar'],
-  'En Proceso':    ['asignar', 'pausar', 'resolver', 'cancelar'],
+  'En Proceso':    ['asignar', 'pausar', 'pausar_tecnica', 'resolver', 'cancelar'],
   'Esp. Repuesto': ['asignar', 'reanudar', 'cancelar'],
   'Completada':    ['reincidencia'],
   'Cancelada':     ['reincidencia']
@@ -143,12 +143,14 @@ const META_ACCIONES = {
   iniciar:      { label: '▶ Iniciar trabajo', desc: 'Abierta → En Proceso. Requiere técnico asignado; fija la fecha de inicio (tiempo de reacción).' },
   pausar:       { label: '⏸ Pausar (Esp. Repuesto)', desc: 'En Proceso → Esp. Repuesto. Motivo obligatorio; el intervalo alimenta el KPI de espera de repuestos.' },
   reanudar:     { label: '↻ Reanudar', desc: 'Esp. Repuesto → En Proceso. Cierra el intervalo de espera. Puede registrar los repuestos entregados del almacén (se descuentan aquí).' },
+  pausar_tecnica:   { label: '⏸ Pausar por Emergencia', desc: 'Pausa TÉCNICA (Reglas 11-14): el estado NO cambia — la OT sigue "En Proceso" (NO "Esp. Repuesto"). Guarda el motivo y la fecha de inicio; el intervalo se acumula al reanudar.' },
+  reanudar_tecnica: { label: '▶ Reanudar', desc: 'Cierra la pausa técnica: acumula el tiempo pausado en tiempo_pausa_acumulado y la OT continúa en "En Proceso".' },
   resolver:     { label: '✔ Resolver y completar', desc: '→ Completada. Exige solución y tiempo invertido (R3); fija fecha de resolución. Cierre DEFINITIVO: para re-intervenciones use Reincidencia. Puede registrar repuestos/costos aquí.' },
   cancelar:     { label: '✕ Cancelar', desc: 'Cierra la OT como cancelada. Motivo obligatorio. Cierre DEFINITIVO.' },
   reincidencia: { label: '🔁 Generar OT de reincidencia', desc: 'La OT cerrada es INMUTABLE (v1.1.1). Si la misma falla vuelve, se crea una OT NUEVA vinculada (secuencia de falla +1) que nace Abierta y hereda técnico y datos.' }
 }
 
-const flowForm = ref({ tecnico_asignado_id: null, comentario: '', acciones_realizadas: '', tiempo_real_invertido: null, unidad_tiempo: 'horas' })
+const flowForm = ref({ tecnico_asignado_id: null, comentario: '', comentario_pausa: '', motivo_pausa: null, acciones_realizadas: '', tiempo_real_invertido: null, unidad_tiempo: 'horas' })
 
 // v1.1.1: repuestos/costos DENTRO del modal de flujo (reanudar/resolver)
 const flowRepuestos = ref([])
@@ -448,10 +450,110 @@ const openViewModal = async (ot) => {
     } catch (e) {
       bitacoraOT.value = []
     }
+    // v2.1.5: datos de la sección Diagnóstico Asistido por IA (Regla 15)
+    await cargarIA(ot.id)
     showViewModal.value = true
   } catch (e) {
     alert("Error al cargar detalles")
   }
+}
+
+// ═══ v2.1.5 — Pausa técnica (Reglas 11-14) + Diagnóstico IA (Regla 15) ═══
+const MOTIVOS_PAUSA_TEC = ['Emergencia_Clinica', 'Reasignacion_Coordinador', 'Falta_de_Insumos', 'Otro']
+const showPausaTecnicaModal = ref(false)
+const pausaBusy = ref(false)
+const pausaTecnicaForm = ref({ motivo_pausa: null, comentario_pausa: '' })
+
+const refrescarDetalleSiAbierto = async () => {
+  if (showViewModal.value && selectedOT.value?.id) {
+    try { await openViewModal({ id: selectedOT.value.id }) } catch { /* noop */ }
+  }
+}
+
+const abrirPausaTecnica = () => {
+  pausaTecnicaForm.value = { motivo_pausa: null, comentario_pausa: '' }
+  showPausaTecnicaModal.value = true
+}
+
+const guardarPausaTecnica = async () => {
+  const f = pausaTecnicaForm.value
+  if (!f.motivo_pausa) return alert('Seleccione el motivo de la pausa técnica')
+  if (f.motivo_pausa === 'Otro' && (!f.comentario_pausa || !f.comentario_pausa.trim()))
+    return alert('Con motivo "Otro", describa brevemente el motivo')
+  pausaBusy.value = true
+  try {
+    await apiClient.put(`/ordenes/${selectedOT.value.id}/pausar-tecnica`, {
+      motivo_pausa: f.motivo_pausa,
+      comentario_pausa: f.comentario_pausa || null,
+      usuario: usuarioActual
+    })
+    alert('⏸️ OT en pausa técnica — el estado sigue "En Proceso" (Reglas 11-14)')
+    showPausaTecnicaModal.value = false
+    await openViewModal({ id: selectedOT.value.id })   // bitácora y bandera frescas
+  } catch (e) {
+    alert(errMsg(e, 'Error al pausar la OT'))
+  } finally { pausaBusy.value = false }
+}
+
+const reanudarTecnicaRapida = async () => {
+  if (!confirm('▶️ ¿Reanudar el trabajo? El tiempo de pausa se acumula y la OT sigue "En Proceso".')) return
+  try {
+    const res = await apiClient.put(`/ordenes/${selectedOT.value.id}/reanudar-tecnica`, { usuario: usuarioActual })
+    alert(`▶️ OT reanudada — pausa técnica acumulada: ${res.data.tiempo_pausa_acumulado} h`)
+    await openViewModal({ id: selectedOT.value.id })
+  } catch (e) {
+    alert(errMsg(e, 'Error al reanudar la OT'))
+  }
+}
+
+// --- Sección Diagnóstico Asistido por IA (Regla 15) ---
+const iaData = ref(null)
+const iaAbierta = ref(true)
+const showVeredictoModal = ref(false)
+const veredictoBusy = ref(false)
+
+const cargarIA = async (otId) => {
+  try {
+    const res = await apiClient.get(`/ordenes/${otId}/ia`)
+    iaData.value = res.data
+  } catch { iaData.value = null }
+}
+
+const rulLegible = (jsonStr) => {
+  if (!jsonStr) return null
+  try {
+    const p = JSON.parse(jsonStr)
+    if (p && p.dias_estimados != null) {
+      const conf = p.confianza != null ? ` · conf. ${Math.round(Number(p.confianza) * 100)}%` : ''
+      return `RUL ≈ ${p.dias_estimados} días${conf}`
+    }
+    return JSON.stringify(p)
+  } catch { return String(jsonStr) }
+}
+
+const validacionClase = (v) =>
+  (v === 'Confirmado' || v === 'Confirmada' || v === 'Parcial') ? 'ia-val--ok'
+    : (v === 'Falsa_Alarma' ? 'ia-val--alarma' : 'ia-val--pendiente')
+
+const veredictoLabel = (v) => v === 'Falsa_Alarma' ? 'Falsa Alarma' : v
+
+const registrarVeredicto = async (v) => {
+  veredictoBusy.value = true
+  try {
+    await apiClient.post(`/ordenes/${selectedOT.value.id}/feedback`, {
+      resultado_real_tecnico: v,
+      usuario: usuarioActual
+    })
+    alert(`📝 Veredicto registrado: ${veredictoLabel(v)} — ciclo predictivo cerrado (Regla 15)`)
+    showVeredictoModal.value = false
+    await cargarIA(selectedOT.value.id)
+    try {
+      const resBit = await apiClient.get(`/ordenes/${selectedOT.value.id}/bitacora`)
+      bitacoraOT.value = resBit.data
+    } catch { /* noop */ }
+  } catch (e) {
+    alert(errMsg(e, 'Error al registrar el veredicto'))
+  } finally { veredictoBusy.value = false }
 }
 
 // v0.9.20: helper para obtener el nombre de un repuesto por su ID
@@ -702,7 +804,16 @@ const fmtDT = (s) => {
   return `${d.toLocaleDateString('es-BO')} ${d.toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' })}`
 }
 
-const accionesDe = (ot) => ACCIONES_POR_ESTADO[getEstadoNombre(ot.estado_id)] || []
+const accionesDe = (ot) => {
+  const base = [...(ACCIONES_POR_ESTADO[getEstadoNombre(ot.estado_id)] || [])]
+  // v2.1.5: pausa técnica — botones mutuamente excluyentes según la bandera
+  if (ot.en_pausa_tecnica) {
+    const i = base.indexOf('pausar_tecnica')
+    if (i >= 0) base.splice(i, 1)
+    base.splice(1, 0, 'reanudar_tecnica')
+  }
+  return base
+}
 
 const abrirFlujo = async (ot) => {
   try {
@@ -715,6 +826,8 @@ const abrirFlujo = async (ot) => {
   flowForm.value = {
     tecnico_asignado_id: flowOT.value.tecnico_asignado_id || null,
     comentario: '',
+    comentario_pausa: '',
+    motivo_pausa: null,
     acciones_realizadas: '',
     tiempo_real_invertido: null,
     unidad_tiempo: flowOT.value.unidad_tiempo || 'horas'
@@ -743,6 +856,7 @@ const ejecutarAccion = async () => {
   const f = flowForm.value
   let payload = { usuario: usuarioActual }
   let url = ''
+  let metodo = 'post'   // v2.1.5: la pausa técnica usa PUT
 
   // v1.1.1: repuestos/costos del flujo (solo reanudar/resolver)
   const incluyeRC = (a === 'reanudar' || a === 'resolver')
@@ -762,6 +876,19 @@ const ejecutarAccion = async () => {
     if (!f.comentario || !f.comentario.trim()) return alert('El comentario/motivo es obligatorio')
     url = `/ordenes/${otId}/${a}`
     payload = { ...payload, comentario: f.comentario }
+  } else if (a === 'pausar_tecnica') {
+    // v2.1.5: pausa TÉCNICA (Reglas 11-14) — NO cambia el estado principal
+    if (!f.motivo_pausa) return alert('Seleccione el motivo de la pausa técnica')
+    if (f.motivo_pausa === 'Otro' && (!f.comentario_pausa || !f.comentario_pausa.trim()))
+      return alert('Con motivo "Otro", describa brevemente el motivo')
+    url = `/ordenes/${otId}/pausar-tecnica`
+    metodo = 'put'
+    payload = { ...payload, motivo_pausa: f.motivo_pausa, comentario_pausa: f.comentario_pausa || null }
+  } else if (a === 'reanudar_tecnica') {
+    // v2.1.5: cierra la pausa técnica y acumula el intervalo
+    url = `/ordenes/${otId}/reanudar-tecnica`
+    metodo = 'put'
+    payload = { ...payload, comentario: f.comentario || null }
   } else if (a === 'reincidencia') {
     // v1.1.1: la OT cerrada es inmutable → se genera una OT NUEVA vinculada
     if (!f.comentario || !f.comentario.trim()) return alert('Indique el motivo de la reincidencia (qué volvió a fallar)')
@@ -777,14 +904,15 @@ const ejecutarAccion = async () => {
 
   flowBusy.value = true
   try {
-    const res = await apiClient.post(url, payload)
+    const res = await apiClient[metodo](url, payload)
     if (a === 'reincidencia') {
       alert(`🔁 OT de reincidencia #${res.data.id} creada (secuencia de falla: ${res.data.failure_sequence}). Nace Abierta y hereda técnico y datos.`)
     } else {
-      alert('Acción aplicada correctamente: ' + a)
+      alert('Acción aplicada correctamente: ' + (META_ACCIONES[a]?.label || a))
     }
     showFlowModal.value = false
     fetchData()
+    refrescarDetalleSiAbierto()
   } catch (e) {
     alert(errMsg(e, 'Error al aplicar la acción'))
   } finally {
@@ -854,7 +982,7 @@ onMounted(async () => {
             <td>{{ getEquipoNombre(ot.equipo_id) }}</td>
             <td><strong>{{ getOrigenIcon(ot) }} {{ ot.titulo }}</strong><br><small>{{ ot.descripcion_falla.substring(0, 30) }}...</small></td>
             <td><span class="badge" :class="prioridadClass(ot.prioridad)">{{ ot.prioridad }}</span></td>
-            <td><span class="badge" :style="{ backgroundColor: getEstadoColor(ot.estado_id) }">{{ estadosOT.find(e => e.id === ot.estado_id)?.nombre_estado || 'N/A' }}</span></td>
+            <td><span class="badge" :style="{ backgroundColor: getEstadoColor(ot.estado_id) }">{{ estadosOT.find(e => e.id === ot.estado_id)?.nombre_estado || 'N/A' }}</span><span v-if="ot.en_pausa_tecnica" title="En pausa técnica (Reglas 11-14) — el estado sigue 'En Proceso'" style="margin-left:.25rem">⏸️</span></td>
             <td><small>{{ formatFechaHora(ot) }}</small></td>
             <td><small :class="{ 'vencida': isVencida(ot) }">{{ ot.fecha_vencimiento ? formatFecha(ot.fecha_vencimiento) : '—' }}</small></td>
             <td class="actions-cell">
@@ -976,6 +1104,17 @@ onMounted(async () => {
             </tbody></table>
           </div>
         </div>
+
+        <!-- v2.1.5: acciones rápidas de pausa técnica (Reglas 11-14) -->
+        <div v-if="getEstadoNombre(selectedOT.estado_id) === 'En Proceso'" class="pausa-acciones">
+          <button v-if="!selectedOT.en_pausa_tecnica" class="btn-pausa-tec" @click="abrirPausaTecnica"
+                  title="Pausa técnica (Reglas 11-14): el estado NO cambia, sigue 'En Proceso'">⏸️ Pausar por Emergencia</button>
+          <button v-if="selectedOT.en_pausa_tecnica" class="btn-reanudar-tec" @click="reanudarTecnicaRapida"
+                  title="Acumula el tiempo pausado y continúa en 'En Proceso'">▶️ Reanudar</button>
+          <span v-if="selectedOT.en_pausa_tecnica" class="pausa-banner">
+            ⏸️ En pausa técnica desde {{ fmtDT(selectedOT.fecha_inicio_pausa) }} — motivo: {{ selectedOT.motivo_pausa || '—' }}
+          </span>
+        </div>
         <div class="detail-descriptions">
           <div class="desc-col"><strong>Descripción de Falla</strong><div class="description-box">{{ selectedOT.descripcion_falla }}</div></div>
           <div v-if="selectedOT.acciones_realizadas" class="desc-col"><strong>Acciones Realizadas</strong><div class="description-box">{{ selectedOT.acciones_realizadas }}</div></div>
@@ -995,6 +1134,42 @@ onMounted(async () => {
           <thead><tr><th class="detail-th">Cantidad</th><th class="detail-th">Repuesto</th></tr></thead>
           <tbody><tr v-for="rep in selectedOT.repuestos_usados" :key="rep.repuesto_id"><td>{{ rep.cantidad_utilizada }} x</td><td>{{ getRepuestoNombre(rep.repuesto_id) }}</td></tr></tbody>
         </table>
+        <!-- v2.1.5: sección Diagnóstico Asistido por IA (Regla 15) -->
+        <div v-if="iaData && iaData.visible" class="ia-seccion">
+          <div class="ia-cabecera" @click="iaAbierta = !iaAbierta">
+            <span class="ia-titulo">🤖 Diagnóstico Asistido por IA</span>
+            <span class="ia-meta">
+              <span v-if="iaData.tipo_origen_ot === 'Sistema/IA'" class="badge ia-origen--ia">Sistema/IA</span>
+              <span class="ia-toggle">{{ iaAbierta ? '▲' : '▼' }}</span>
+            </span>
+          </div>
+          <div v-show="iaAbierta" class="ia-cuerpo">
+            <div class="detail-section-title" style="margin-top:.25rem">Síntomas anexados ({{ iaData.sintomas.length }})</div>
+            <div v-if="!iaData.sintomas.length" class="empty-section">Sin síntomas anexados a esta OT.</div>
+            <table v-else class="detail-table detail-table-full">
+              <thead><tr><th class="detail-th">Fecha</th><th class="detail-th">Origen</th><th class="detail-th">Síntoma</th><th class="detail-th">Predicción RUL</th><th class="detail-th">Validación</th></tr></thead>
+              <tbody>
+                <tr v-for="s in iaData.sintomas" :key="s.id">
+                  <td style="white-space:nowrap">{{ fmtDT(s.fecha_reporte) }}</td>
+                  <td><span class="badge" :class="s.tipo_origen === 'Sistema/IA' ? 'ia-origen--ia' : 'ia-origen--usuario'">{{ s.tipo_origen }}</span></td>
+                  <td>{{ s.texto_sintoma }}</td>
+                  <td>{{ rulLegible(s.prediccion_rul) || '—' }}</td>
+                  <td><span class="badge" :class="validacionClase(s.estado_validacion)">{{ s.estado_validacion }}</span></td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="ia-feedback">
+              <template v-if="iaData.feedback">
+                <span class="ia-feedback-txt">El técnico validó esta predicción como:</span>
+                <span class="badge" :class="validacionClase(iaData.feedback.resultado_real_tecnico)">{{ veredictoLabel(iaData.feedback.resultado_real_tecnico) }}</span>
+              </template>
+              <template v-else>
+                <button class="btn-veredicto" @click="showVeredictoModal = true" :disabled="veredictoBusy">📝 Registrar Veredicto de IA</button>
+              </template>
+            </div>
+          </div>
+        </div>
+
         <div class="detail-section-title">Bitácora del flujo ({{ bitacoraOT.length }}) — trazabilidad R4</div>
         <div v-if="!bitacoraOT.length" class="empty-section">Sin registros de bitácora (OT anterior a la v1.1.0).</div>
         <ul v-else class="bitacora-lista">
@@ -1057,7 +1232,7 @@ onMounted(async () => {
             <input v-model="flowForm.comentario" type="text" class="detail-field" placeholder="Ej: reasignado por disponibilidad">
           </div>
 
-          <div v-else-if="flowAccion === 'iniciar' || flowAccion === 'reanudar'" class="flow-field">
+          <div v-else-if="flowAccion === 'iniciar' || flowAccion === 'reanudar' || flowAccion === 'reanudar_tecnica'" class="flow-field">
             <label>Comentario (opcional)</label>
             <input v-model="flowForm.comentario" type="text" class="detail-field" placeholder="Ej: inicio de intervención en sitio">
           </div>
@@ -1065,6 +1240,18 @@ onMounted(async () => {
           <div v-else-if="flowAccion === 'pausar' || flowAccion === 'cancelar'" class="flow-field">
             <label>{{ flowAccion === 'pausar' ? 'Motivo de la pausa *' : 'Motivo de la cancelación *' }}</label>
             <textarea v-model="flowForm.comentario" rows="2" class="detail-field detail-textarea" :placeholder="flowAccion === 'pausar' ? 'Ej: espera repuesto kit de bobinas' : 'Explique brevemente el motivo (R7)'" style="min-height:60px"></textarea>
+          </div>
+
+          <!-- v2.1.5: pausa técnica (Reglas 11-14) — NO cambia el estado -->
+          <div v-else-if="flowAccion === 'pausar_tecnica'" class="flow-field">
+            <label>Motivo de la pausa técnica *</label>
+            <select v-model="flowForm.motivo_pausa" class="detail-field">
+              <option :value="null" disabled>Seleccione...</option>
+              <option v-for="m in MOTIVOS_PAUSA_TEC" :key="m" :value="m">{{ m }}</option>
+            </select>
+            <label style="margin-top:.5rem">Comentario ({{ flowForm.motivo_pausa === 'Otro' ? 'obligatorio para Otro' : 'opcional' }})</label>
+            <textarea v-model="flowForm.comentario_pausa" rows="2" class="detail-field detail-textarea" style="min-height:60px" placeholder="Ej: emergencia en Hemodiálisis atendida primero"></textarea>
+            <small class="nota-flujo">La OT sigue "En Proceso" (NO pasa a "Esp. Repuesto"). El intervalo pausa→reanudación alimenta las Reglas 11-14 del motor v2.1.</small>
           </div>
 
           <div v-else-if="flowAccion === 'reincidencia'" class="flow-field">
@@ -1198,6 +1385,41 @@ onMounted(async () => {
         <h3>Documentos - OT #{{ docsOT.id }} ({{ docsOT.titulo }})</h3>
         <DocumentosAdjuntos v-if="docsOT.id" :ordenTrabajoId="docsOT.id" />
         <div class="modal-actions"><button class="btn-secondary" @click="showDocsModal = false">Cerrar</button></div>
+      </div>
+    </div>
+
+    <!-- ==================== v2.1.5: MODAL VEREDICTO IA ==================== -->
+    <div v-if="showVeredictoModal" class="modal-overlay" @click.self="showVeredictoModal = false">
+      <div class="modal modal-docs">
+        <h3>🤖 Veredicto de la predicción — OT #{{ selectedOT.id }}</h3>
+        <p class="nota-flujo">Cierra el ciclo predictivo (Regla 15): el resultado real alimenta la recalibración del modelo RUL (H2) y queda registrado en la bitácora.</p>
+        <div class="veredicto-opciones">
+          <button class="btn-veredicto-opt" style="background:#dcfce7; color:#15803d; border-color:#86efac" :disabled="veredictoBusy" @click="registrarVeredicto('Confirmada')">✔️ Confirmada</button>
+          <button class="btn-veredicto-opt" style="background:#fee2e2; color:#b91c1c; border-color:#fca5a5" :disabled="veredictoBusy" @click="registrarVeredicto('Falsa_Alarma')">✖️ Falsa Alarma</button>
+          <button class="btn-veredicto-opt" style="background:#fef9c3; color:#a16207; border-color:#fde047" :disabled="veredictoBusy" @click="registrarVeredicto('Parcial')">➖ Parcial</button>
+        </div>
+        <div class="modal-actions"><button class="btn-secondary" @click="showVeredictoModal = false">Cancelar</button></div>
+      </div>
+    </div>
+
+    <!-- ==================== v2.1.5: MODAL PAUSA TÉCNICA ==================== -->
+    <div v-if="showPausaTecnicaModal" class="modal-overlay" @click.self="showPausaTecnicaModal = false">
+      <div class="modal modal-docs">
+        <h3>⏸️ Pausar por Emergencia — OT #{{ selectedOT.id }}</h3>
+        <p class="nota-flujo">Pausa TÉCNICA (Reglas 11-14): la OT <strong>sigue "En Proceso"</strong> (NO pasa a "Esp. Repuesto"). El intervalo pausa→reanudación se acumula en <em>tiempo_pausa_acumulado</em> y queda en la bitácora con estados 'En Proceso' → 'En Proceso'.</p>
+        <div class="flow-field">
+          <label>Motivo de la pausa *</label>
+          <select v-model="pausaTecnicaForm.motivo_pausa" class="detail-field">
+            <option :value="null" disabled>Seleccione...</option>
+            <option v-for="m in MOTIVOS_PAUSA_TEC" :key="m" :value="m">{{ m }}</option>
+          </select>
+          <label style="margin-top:.5rem">Comentario ({{ pausaTecnicaForm.motivo_pausa === 'Otro' ? 'obligatorio para Otro' : 'opcional' }})</label>
+          <textarea v-model="pausaTecnicaForm.comentario_pausa" rows="2" class="detail-field detail-textarea" style="min-height:60px" placeholder="Ej: emergencia en UCI, atendida por este técnico"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-primary" style="background:#d97706" :disabled="pausaBusy" @click="guardarPausaTecnica">{{ pausaBusy ? 'Aplicando…' : '⏸️ Pausar' }}</button>
+          <button class="btn-secondary" @click="showPausaTecnicaModal = false">Cancelar</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1356,4 +1578,29 @@ th { background-color: #f8f9fa; font-weight: bold; }
 .bitacora-usuario { color: #334155; font-weight: 600; }
 .bitacora-estado { color: #b45309; }
 .bitacora-comentario { width: 100%; color: #475569; padding-left: 1rem; border-left: 3px solid #e2e8f0; }
+
+/* === v2.1.5 — Pausa técnica (Reglas 11-14) + Diagnóstico IA (Regla 15) === */
+.btn-pausa-tec { padding: .45rem .9rem; border: 2px solid #d97706; border-radius: 8px; background: #fef3c7; color: #92400e; font-weight: 700; font-size: .85rem; cursor: pointer; transition: all .2s; }
+.btn-pausa-tec:hover { background: #fde68a; }
+.btn-reanudar-tec { padding: .45rem .9rem; border: 2px solid #16a34a; border-radius: 8px; background: #dcfce7; color: #15803d; font-weight: 700; font-size: .85rem; cursor: pointer; transition: all .2s; }
+.btn-reanudar-tec:hover { background: #bbf7d0; }
+.pausa-acciones { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin: .75rem 0; padding: .6rem .75rem; background: #fffbeb; border: 1px dashed #fcd34d; border-radius: 8px; }
+.pausa-banner { font-size: .8rem; color: #92400e; font-weight: 600; }
+.ia-seccion { margin: .9rem 0; border: 1px solid #bfdbfe; border-radius: 10px; overflow: hidden; background: #f8fbff; }
+.ia-cabecera { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .55rem .8rem; background: #dbeafe; cursor: pointer; user-select: none; }
+.ia-titulo { font-weight: 700; color: #1e40af; font-size: .95rem; }
+.ia-meta { display: flex; align-items: center; gap: .5rem; }
+.ia-toggle { color: #1e40af; font-size: .8rem; }
+.ia-cuerpo { padding: .6rem .8rem; }
+.ia-origen--usuario { background: #2563eb !important; color: #fff; font-size: .72rem; }
+.ia-origen--ia { background: #16a34a !important; color: #fff; font-size: .72rem; }
+.ia-val--ok { background: #dcfce7 !important; color: #15803d; font-size: .72rem; }
+.ia-val--alarma { background: #fee2e2 !important; color: #b91c1c; font-size: .72rem; }
+.ia-val--pendiente { background: #fef9c3 !important; color: #a16207; font-size: .72rem; }
+.ia-feedback { display: flex; align-items: center; gap: .5rem; margin-top: .6rem; }
+.ia-feedback-txt { font-size: .85rem; color: #475569; font-weight: 600; }
+.btn-veredicto { padding: .35rem .7rem; border: 2px solid #93c5fd; border-radius: 8px; background: white; color: #1d4ed8; font-weight: 600; font-size: .82rem; cursor: pointer; }
+.btn-veredicto:hover { background: #eff6ff; }
+.btn-veredicto-opt { flex: 1; padding: .6rem .8rem; border-width: 2px; border-style: solid; border-radius: 8px; font-weight: 700; font-size: .9rem; cursor: pointer; }
+.veredicto-opciones { display: flex; gap: .6rem; margin: .8rem 0; }
 </style>

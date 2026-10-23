@@ -178,6 +178,22 @@ def _migrate_ordentrabajo_v111():
         conn.commit()
 
 
+def _migrate_ordentrabajo_v214_pausa_tecnica():
+    """v2.1.5 (Pausa técnica en UI — Reglas 11-14): agrega 'fecha_inicio_pausa'
+    a 'ordentrabajo'. La pausa técnica (en_pausa_tecnica=True, estado intacto
+    'En Proceso') guarda su instante de inicio para que PUT /ordenes/{id}/reanudar-tecnica
+    acumule el intervalo en tiempo_pausa_acumulado. El motor de métricas v2.1
+    NO lee esta columna (usa bitácora + tiempo_pausa_acumulado con máx, sin
+    doble conteo desde v2.1.3) — cambio 100% compatible."""
+    with engine.connect() as conn:
+        result = conn.execute(text("PRAGMA table_info(ordentrabajo)"))
+        existing = {row[1] for row in result.fetchall()}
+        if "fecha_inicio_pausa" not in existing:
+            conn.execute(text("ALTER TABLE ordentrabajo ADD COLUMN fecha_inicio_pausa DATETIME"))
+            print("✅ Migración v2.1.5: columna 'fecha_inicio_pausa' agregada a tabla 'ordentrabajo'")
+        conn.commit()
+
+
 def create_db_and_tables():
     """Crea las tablas en la base de datos si no existen, y aplica migraciones."""
     SQLModel.metadata.create_all(engine)
@@ -190,6 +206,7 @@ def create_db_and_tables():
     _migrate_ordentrabajo_v110()    # v1.1.0 — Flujo OT (sellos de tiempo R5)
     _migrate_ordentrabajo_v111()    # v1.1.1 — Reincidencias (parent_ot_id, failure_sequence)
     _migrate_ordentrabajo_v21()     # v2.1 — Dataset de prueba (15 campos nuevos de flujo/métricas)
+    _migrate_ordentrabajo_v214_pausa_tecnica()  # v2.1.5 — Pausa técnica en UI (fecha_inicio_pausa)
     _migrate_eliminar_en_monitoreo()  # v2.1.3 — deprecación del estado de OT 'En Monitoreo'
     # v0.9.23: hora_creacion fue eliminada. fecha_creacion (DATETIME) se usa como campo editable.
     # Si la columna hora_creacion existe en BD anterior, se ignora (SQLModel no la lee si no está en el modelo).

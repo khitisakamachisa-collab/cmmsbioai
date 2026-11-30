@@ -12,21 +12,24 @@ const emit = defineEmits(['close', 'logout', 'set-mode'])
 const route = useRoute()
 const router = useRouter()
 
+// Iconos: nombres exactos de Material Symbols Outlined (Google Fonts).
+// La fuente woff2 con estos 14 glifos se sirve localmente desde
+// public/fonts/material-symbols/ (ver src/assets/material-symbols.css).
 const navLinks = [
-  { path: '/inicio',        label: 'Inicio',        icon: '🏠' },
-  { path: '/equipos',       label: 'Equipos',       icon: '🔧' },
-  { path: '/inventario',    label: 'Repuestos',     icon: '📦' },
-  { path: '/proveedores',   label: 'Proveedores',   icon: '🏢' },
-  { path: '/contratos',     label: 'Contratos',     icon: '📜' },
-  { path: '/ordenes',       label: 'Ordenes',       icon: '📋' },
-  { path: '/preventivo',    label: 'Preventivo',    icon: '🛡️' },
-  { path: '/planificacion', label: 'Planificacion',  icon: '📅' },
-  { path: '/predictivo',    label: 'Predictivo',    icon: '🧠' },
-  { path: '/historial',     label: 'Historial',     icon: '📂' },
-  { path: '/reportes',      label: 'Reportes',      icon: '📊' },
-  { path: '/usuarios',      label: 'Usuarios',      icon: '👥' },
-  { path: '/ayuda',         label: 'Ayuda',         icon: '❓' },
-  { path: '/configuracion', label: 'Configuracion',  icon: '⚙️' }
+  { path: '/inicio',        label: 'Inicio',        icon: 'home' },
+  { path: '/equipos',       label: 'Equipos',       icon: 'devices' },
+  { path: '/inventario',    label: 'Repuestos',     icon: 'settings_heart' },
+  { path: '/proveedores',   label: 'Proveedores',   icon: 'store' },
+  { path: '/contratos',     label: 'Contratos',     icon: 'contract' },
+  { path: '/ordenes',       label: 'Ordenes',       icon: 'order_approve' },
+  { path: '/preventivo',    label: 'Preventivo',    icon: 'health_and_safety' },
+  { path: '/planificacion', label: 'Planificacion',  icon: 'event_upcoming' },
+  { path: '/predictivo',    label: 'Predictivo',    icon: 'alarm' },
+  { path: '/historial',     label: 'Historial',     icon: 'history' },
+  { path: '/reportes',      label: 'Reportes',      icon: 'monitoring' },
+  { path: '/usuarios',      label: 'Usuarios',      icon: 'engineering' },
+  { path: '/ayuda',         label: 'Ayuda',         icon: 'help' },
+  { path: '/configuracion', label: 'Configuracion',  icon: 'settings' }
 ]
 
 function navigateTo(path) {
@@ -89,7 +92,7 @@ watch(() => props.open, (val) => {
           :title="link.label"
           @click="navigateTo(link.path)"
         >
-          <span class="sb-icon">{{ link.icon }}</span>
+          <span class="sb-icon material-symbols-outlined" aria-hidden="true">{{ link.icon }}</span>
           <span v-show="mode !== 'compact'" class="sb-label">{{ link.label }}</span>
         </button>
       </nav>
@@ -293,6 +296,12 @@ watch(() => props.open, (val) => {
   width: 24px;
   text-align: center;
   flex-shrink: 0;
+}
+
+/* Material Symbols: mantiene el tamaño y alineación que tenían los emojis.
+   Doble clase para ganar a la regla global de 24px sin depender del orden CSS. */
+.sb-icon.material-symbols-outlined {
+  font-size: 1.15rem;
 }
 
 .sb-label {

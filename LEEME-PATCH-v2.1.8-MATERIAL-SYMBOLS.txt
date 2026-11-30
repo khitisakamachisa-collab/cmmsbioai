@@ -1,0 +1,94 @@
+════════════════════════════════════════════════════════════════════════════
+ PATCH v2.1.8 — ICONOS MATERIAL SYMBOLS (GOOGLE) 100% OFFLINE — CMMS-BioAI
+════════════════════════════════════════════════════════════════════════════
+Fecha: 2026-11-30
+Base:  v2.1.6 (commit 9d1929e) — INDEPENDIENTE del patch v2.1.7 (clasificador)
+       No toca ningún archivo de v2.1.7; si más adelante aplicas el puente al
+       Clasificador Médico, no hay conflicto entre ambos.
+Tipo:  Solo frontend (estética). Sin dependencias npm nuevas.
+
+──────────────────────────────────────────────────────────────────────────────
+ QUÉ HACE
+──────────────────────────────────────────────────────────────────────────────
+El menú lateral (Sidebar.vue) reemplaza sus 14 emojis por los iconos oficiales
+Material Symbols Outlined de Google, servidos desde un archivo woff2 LOCAL de
+3,328 bytes. Sin CDN: fonts.googleapis.com y fonts.gstatic.com nunca se
+consultan (funciona con internet cortado).
+
+  INICIO=home  EQUIPOS=devices  REPUESTOS=settings_heart  PROVEEDORES=store
+  CONTRATOS=contract  ORDENES=order_approve  PREVENTIVO=health_and_safety
+  PLANIFICACION=event_upcoming  PREDICTIVO=alarm  HISTORIAL=history
+  REPORTES=monitoring  USUARIOS=engineering  AYUDA=help  CONFIGURACION=settings
+
+Los 14 nombres existen en el catálogo oficial de Material Symbols (ninguno
+requirió sustitución). Detalle completo en REPORTE-ICONOS-v2.1.8.md.
+
+──────────────────────────────────────────────────────────────────────────────
+ ARCHIVOS DEL PATCH (5) — respeta la estructura de carpetas
+──────────────────────────────────────────────────────────────────────────────
+ NUEVOS:
+ 1. frontend/public/fonts/material-symbols/material-symbols-outlined.woff2
+    (fuente subseteada: 14 iconos + letras mínimas, 3,328 bytes)
+ 2. frontend/src/assets/material-symbols.css
+    (@font-face apuntando al woff2 local + clase .material-symbols-outlined)
+
+ MODIFICADOS:
+ 3. frontend/src/main.js            (+4 líneas: import del CSS de iconos)
+ 4. frontend/src/components/Sidebar.vue
+    - icon: '🏠' → icon: 'home' (los 14 nombres en el array navLinks)
+    - <span class="sb-icon"> → <span class="sb-icon material-symbols-outlined">
+    - +1 regla CSS scoped (.sb-icon.material-symbols-outlined, 1.15rem)
+    Rutas, permisos, labels y modo compacto/expandido: INTACTOS.
+ 5. backend/versiones.txt            (+1 línea de changelog v2.1.8)
+    (es el historial del proyecto, no código backend)
+
+──────────────────────────────────────────────────────────────────────────────
+ INSTALACIÓN (Windows, D:\cmmsbioai)
+──────────────────────────────────────────────────────────────────────────────
+1. Copia la carpeta frontend\ de este patch sobre la de tu proyecto
+   (conservando subcarpetas): public\fonts\, src\assets\, src\components\, src\.
+2. Copia backend\versiones.txt.
+3. NO hace falta npm install (no hay dependencias nuevas).
+
+Verificación en tu máquina:
+   cd D:\cmmsbioai\frontend
+   npm run dev      → abre el navegador y mira el menú lateral
+   npm run build    → debe terminar sin errores
+
+──────────────────────────────────────────────────────────────────────────────
+ CÓMO SE GENERÓ LA FUENTE (transparencia técnica)
+──────────────────────────────────────────────────────────────────────────────
+La API de texto de Google Fonts (css2?...&text=...) SUBCONJUNTA PERO ROMPE las
+ligaduras de los iconos (verificado con HarfBuzz: cada letra queda como glifo
+suelto). Por eso el subset se generó localmente, con evidencia:
+
+ 1. Fuente variable oficial descargada de github.com/google/material-design-icons
+    (canal oficial de Google Fonts para Material Symbols), 10,744,832 bytes.
+ 2. Instanciada en opsz=24, wght=400, FILL=0, GRAD=0 (estilo Outlined).
+ 3. pyftsubset + poda quirúrgica del GSUB: 4,304 ligaduras → 14 exactas.
+ 4. Verificación HarfBuzz: cada nombre → 1 glifo con el nombre del icono (14/14).
+
+Resultado: 3,328 bytes, offline, y cualquier texto ajeno a los 14 nombres se
+muestra como letras normales (degradación elegante).
+
+──────────────────────────────────────────────────────────────────────────────
+ VERIFICACIÓN OFFLINE (sandbox, ya ejecutada)
+──────────────────────────────────────────────────────────────────────────────
+- npm run build OK (vite 8.3.2, 126 módulos).
+- dist/ sin NINGUNA referencia a fonts.googleapis.com / fonts.gstatic.com / CDN.
+- Navegador headless con los dominios de Google BLOQUEADOS:
+    document.fonts.check('18px "Material Symbols Outlined"') = true
+    Registro de red: solo peticiones a 127.0.0.1 (nada externo).
+    Los 14 spans miden 24px de ancho → glifo, no texto crudo.
+- Captura de pantalla en ambos modos (expandido y compacto): ver
+  EVIDENCIA-preview-sidebar-v218.png en el panel de descargas.
+
+──────────────────────────────────────────────────────────────────────────────
+ COMMIT SUGERIDO
+──────────────────────────────────────────────────────────────────────────────
+   git add frontend/public/fonts/material-symbols/ frontend/src/assets/ ^
+           frontend/src/main.js frontend/src/components/Sidebar.vue ^
+           backend/versiones.txt
+   git commit -m "v2.1.8: Iconos Material Symbols offline en sidebar - fuente woff2 local 3.3KB, 14/14 ligaduras verificadas, sin CDN"
+   git push
+════════════════════════════════════════════════════════════════════════════

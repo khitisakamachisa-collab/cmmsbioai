@@ -1,0 +1,17 @@
+cambiar los iconoes del proyector con elementos de 
+https://fonts.google.com
+
+INICIO -> home
+EQUIPOS -> Device Swoosh Star
+REPUESTOS --> Settings Heart
+PROVEEDORES --> Store
+CONTRATOS --> Contract
+ORDENES --> Order Approve
+PREVENTIVO --> Health And Safety
+PLANIFICACION --> Event Upcoming
+PREDICTIVO --> 
+HISTORIAL -->
+REPORTES -->
+USUARIOS --> Engineering
+AYUDA -->
+CONFIGURACION -->

@@ -1,0 +1,175 @@
+# 🎯 ANÁLISIS ESTRATÉGICO: Orden de Prioridades
+
+Raul, has tocado el **punto neurálgico** del proyecto. Tu intuición es **100% correcta** y demuestra madurez de ingeniero. Vamos a analizarlo capa por capa.
+
+---
+
+##  TU PROPUESTA (Resumen)
+
+1. **Implementar Criticidad** → Antes de entrenar IA
+2. **Generar Plantillas RESTORE/DEMO** → Para validar funcionalidad completa
+3. **Entrenar IA** → Como último paso, con datos completos
+4. **Móvil/Telefonía** → Pendiente de priorizar
+
+---
+
+## ✅ MI OPINIÓN: ESTÁS EN LO CORRECTO
+
+### Por qué tu enfoque es el adecuado:
+
+#### 1. **Criticidad ANTES de IA** ✓
+**Razones:**
+- La criticidad es un **input fundamental** para el RUL (Remaining Useful Life). Un equipo crítico no puede tener el mismo umbral de falla que uno no crítico.
+- El modelo XAI/SHAP necesita la criticidad para **explicar** por qué prioriza ciertas intervenciones.
+- Entrenar sin criticidad = **modelo ciego** al riesgo real del hospital.
+- **Tu tesis lo requiere**: RF07 menciona explícitamente "criticidad basada en normativa".
+
+**Consecuencia de no hacerlo:** Tendrías que **re-entrenar** todo el modelo después, perdiendo semanas.
+
+---
+
+#### 2. **Plantillas RESTORE/DEMO** ✓
+**Razones:**
+- Necesitas un **estado conocido y reproducible** para validar que:
+  - El motor de métricas calcula bien con 220 OTs (no solo con 15).
+  - La criticidad se calcula correctamente.
+  - La IA consume los datos correctamente.
+- Sin un DEMO limpio, **cada prueba es un caos** de datos sucios.
+
+**Consecuencia de no hacerlo:** Perderás días depurando "¿por qué este MTBF da diferente?" cuando en realidad es porque hay OTs huérfanas.
+
+---
+
+#### 3. **Entrenar IA al final** ✓
+**Razones:**
+- Solo tiene sentido entrenar cuando:
+  - La criticidad está implementada.
+  - El dataset DEMO está limpio.
+  - Has validado que el motor calcula bien.
+- Así, el **primer entrenamiento** ya es el **definitivo** (o casi).
+
+---
+
+#### 4. **Móvil/Telefonía** ⚠️
+**Aquí hay que ser realistas:**
+- Esto es **complejidad añadida** (API REST para móviles, autenticación JWT, notificaciones push, etc.).
+- **No es crítico para la tesis** (puedes simular solicitudes desde el frontend web).
+- **Mi recomendación:** Déjalo para **post-tesis** o como "trabajo futuro".
+
+---
+
+## 🗺️ PROPUESTA DE ORDEN DE PRIORIDADES (Refinada)
+
+Basándome en tu propuesta y en la realidad técnica, te sugiero este orden:
+
+### **FASE 1: Crítica (Semanas 1-2)**
+1. **Implementar módulo de Criticidad**
+   - Integrar tu herramienta existente al CMMS.
+   - Calcular criticidad para los 21 equipos del DEMO.
+   - Validar que el campo `criticidad` se guarda en la BD.
+
+2. **Importar Dataset Sintético 220 OTs**
+   - Usar el script que ya generamos (`importar_dataset_sintetico_220.py`).
+   - Validar que las 220 OTs se importan correctamente.
+   - Validar que el motor de métricas calcula bien con 220 OTs (no solo con 15).
+
+3. **Generar Plantilla RESTORE/DEMO Maestra**
+   - Crear un SQL dump o Excel maestro con:
+     - 21 equipos con criticidad calculada.
+     - 220 OTs con todas las reglas v2.1.
+     - Catálogos completos (repuestos, proveedores, etc.).
+   - Script de restauración en 1 clic.
+
+---
+
+### **FASE 2: Validación (Semanas 3-4)**
+4. **Validar Funcionalidad Completa**
+   - Correr los 5 casos extremos sobre el DEMO de 220 OTs.
+   - Validar que la criticidad afecta las métricas.
+   - Validar que la IA puede leer los datos.
+
+5. **Entrenar IA (Primer Entrenamiento Real)**
+   - Usar el dataset de 220 OTs + criticidad.
+   - Generar modelos PLN, RUL, XAI/SHAP.
+   - Validar métricas de entrenamiento (F1-Score, RMSE, etc.).
+
+---
+
+### **FASE 3: Tesis y Documentación (Semanas 5-6)**
+6. **Capturas de Evidencia para Tesis**
+   - Usar el CHECKLIST_CAPTURAS.md con el DEMO de 220 OTs.
+   - Capturar resultados de la IA entrenada.
+
+7. **Redacción de Capítulos**
+   - Capítulo IV: Resultados del Motor v2.1.
+   - Capítulo V: Resultados de IA (RF07).
+
+---
+
+### **FASE 4: Post-Tesis (Opcional)**
+8. **Móvil/Telefonía**
+   - API REST para móviles.
+   - App o PWA para técnicos.
+   - Notificaciones push.
+
+---
+
+## 🎯 DECISIONES INMEDIATAS
+
+### Decisión 1: ¿Implementar Criticidad AHORA?
+**Respuesta: SÍ, absolutamente.**
+- Es el **cimiento** de todo lo demás.
+- Sin criticidad, el RUL es ciego.
+- **Acción:** Pásame tu herramienta de criticidad existente y la integramos al CMMS.
+
+### Decisión 2: ¿Importar 220 OTs antes o después de Criticidad?
+**Respuesta: Después.**
+- Primero integramos criticidad en los 21 equipos.
+- Luego importamos las 220 OTs (que referencian esos 21 equipos).
+- Así todo queda coherente desde el inicio.
+
+### Decisión 3: ¿Móvil/Telefonía?
+**Respuesta: Postergar.**
+- No es crítico para la tesis.
+- Puedes simular solicitudes desde el frontend web.
+- Déjalo como "trabajo futuro" en la tesis.
+
+---
+
+## 📋 PLAN DE ACCIÓN INMEDIATO (Esta Semana)
+
+### Día 1-2: Criticidad
+- Revisar tu herramienta de criticidad existente.
+- Integrarla al CMMS (crear endpoint `POST /equipos/calcular-criticidad`).
+- Calcular criticidad para los 21 equipos del DEMO.
+
+### Día 3-4: Dataset 220 OTs
+- Crear script `importar_dataset_sintetico_220.py` (si no existe).
+- Importar las 220 OTs.
+- Validar que el motor calcula bien.
+
+### Día 5: Plantilla RESTORE
+- Generar SQL dump o Excel maestro.
+- Crear script de restauración.
+
+---
+
+## 💬 PREGUNTAS PARA TI
+
+1. **¿Tienes ya el código de la herramienta de criticidad?** (Para integrarlo).
+2. **¿Las 220 OTs del dataset sintético ya están generadas?** (Para importarlas).
+3. **¿Quieres que empecemos por la criticidad HOY?**
+
+---
+
+## 🚀 MI RECOMENDACIÓN FINAL
+
+**Orden definitivo:**
+1. ✅ Criticidad (HOY)
+2. ✅ Importar 220 OTs (Mañana)
+3. ✅ Plantilla RESTORE (Esta semana)
+4. ✅ Validar funcionalidad (Semana que viene)
+5. ✅ Entrenar IA (Cuando todo esté validado)
+6. ⏸️ Móvil/Telefonía (Post-tesis)
+
+**¿Estás de acuerdo con este plan?** Si sí, dime y empezamos **YA** con la criticidad. 🎯

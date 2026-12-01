@@ -465,7 +465,7 @@ onMounted(() => {
 
     <main class="content">
       <div class="top-bar">
-        <h2>Gestion de Proveedores y Contactos</h2>
+        <h2><span class="material-symbols-outlined icon-titulo" aria-hidden="true">store</span>Gestion de Proveedores y Contactos</h2>
         <div class="top-bar-actions">
           <div class="search-wrapper">
             <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
@@ -475,13 +475,10 @@ onMounted(() => {
               placeholder="Empresa, email, telefono o ciudad..." autocomplete="off" />
           </div>
           <button class="btn-import" @click="openImportModal" title="Cargar proveedores desde Excel">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-              <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
-              <path d="M7.646 1.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1-.708.708L8.5 2.707V11.5a.5.5 0 0 1-1 0V2.707L5.354 4.854a.5.5 0 1 1-.708-.708l3-3z"/>
-            </svg>
+            <span class="material-symbols-outlined" aria-hidden="true">upload</span>
             Cargar Excel
           </button>
-          <button class="btn-primary btn-icon-only" @click="openCreateModal" title="Nuevo proveedor">+</button>
+          <button class="btn-primary btn-icon-only" @click="openCreateModal" title="Nuevo proveedor"><span class="material-symbols-outlined" aria-hidden="true">add_box</span></button>
         </div>
       </div>
 
@@ -561,26 +558,16 @@ onMounted(() => {
             </td>
             <td class="actions-cell">
               <button class="btn-icon btn-view" title="Ver Detalle" @click="openDetailModal(prov)">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                  <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8zM8 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/>
-                </svg>
+                <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
               </button>
               <button class="btn-icon btn-edit" title="Editar Empresa" @click="openEditModal(prov)">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                  <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5z"/>
-                </svg>
+                <span class="material-symbols-outlined" aria-hidden="true">edit</span>
               </button>
               <button class="btn-icon btn-contactos" title="Gestionar Contactos" @click="openContactosModal(prov)">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                  <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"/>
-                  <path d="M8 9a5 5 0 0 0-5 5v1h10v-1a5 5 0 0 0-5-5zM4 13a4 4 0 0 1 8 0H4z"/>
-                </svg>
+                <span class="material-symbols-outlined" aria-hidden="true">contact_phone</span>
               </button>
               <button class="btn-icon btn-delete" title="Eliminar" @click="deleteProveedor(prov.id)">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                  <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
-                  <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
-                </svg>
+                <span class="material-symbols-outlined" aria-hidden="true">delete</span>
               </button>
             </td>
           </tr>
@@ -907,15 +894,10 @@ onMounted(() => {
                 <td>
                   <div style="display: flex; gap: 0.3rem;">
                     <button class="btn-icon-sm btn-edit-sm" title="Editar Contacto" @click="openEditContacto(c)">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
-                        <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10z"/>
-                      </svg>
+                      <span class="material-symbols-outlined" aria-hidden="true">edit</span>
                     </button>
                     <button class="btn-icon-sm btn-delete-sm" title="Eliminar Contacto" @click="deleteContacto(c.id)">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
-                        <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
-                        <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
-                      </svg>
+                      <span class="material-symbols-outlined" aria-hidden="true">delete</span>
                     </button>
                   </div>
                 </td>

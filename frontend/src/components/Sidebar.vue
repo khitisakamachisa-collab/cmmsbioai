@@ -13,8 +13,9 @@ const route = useRoute()
 const router = useRouter()
 
 // Iconos: nombres exactos de Material Symbols Outlined (Google Fonts).
-// La fuente woff2 con estos 14 glifos se sirve localmente desde
-// public/fonts/material-symbols/ (ver src/assets/material-symbols.css).
+// La fuente woff2 (subset de 36 iconos: menu + paginas, v2.1.9) se
+// sirve localmente desde public/fonts/material-symbols/
+// (ver src/assets/material-symbols.css).
 const navLinks = [
   { path: '/inicio',        label: 'Inicio',        icon: 'home' },
   { path: '/equipos',       label: 'Equipos',       icon: 'devices' },
@@ -22,9 +23,9 @@ const navLinks = [
   { path: '/proveedores',   label: 'Proveedores',   icon: 'store' },
   { path: '/contratos',     label: 'Contratos',     icon: 'contract' },
   { path: '/ordenes',       label: 'Ordenes',       icon: 'order_approve' },
-  { path: '/preventivo',    label: 'Preventivo',    icon: 'health_and_safety' },
+  { path: '/preventivo',    label: 'Preventivo',    icon: 'service_toolbox' },
   { path: '/planificacion', label: 'Planificacion',  icon: 'event_upcoming' },
-  { path: '/predictivo',    label: 'Predictivo',    icon: 'alarm' },
+  { path: '/predictivo',    label: 'Predictivo',    icon: 'model_training' },
   { path: '/historial',     label: 'Historial',     icon: 'history' },
   { path: '/reportes',      label: 'Reportes',      icon: 'monitoring' },
   { path: '/usuarios',      label: 'Usuarios',      icon: 'engineering' },

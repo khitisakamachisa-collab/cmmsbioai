@@ -467,7 +467,7 @@ onMounted(() => {
 
     <main class="content">
       <div class="top-bar">
-        <h2>Mantenimiento Preventivo</h2>
+        <h2><span class="material-symbols-outlined icon-titulo" aria-hidden="true">service_toolbox</span>Mantenimiento Preventivo</h2>
         <div class="top-bar-actions">
           <!-- Busqueda texto -->
           <div class="search-wrapper">
@@ -484,7 +484,7 @@ onMounted(() => {
             >
           </div>
 
-          <button class="btn-primary" @click="openCreateModal">+ Nueva Tarea</button>
+          <button class="btn-primary" @click="openCreateModal"><span class="material-symbols-outlined" aria-hidden="true">add_box</span>Nueva Tarea</button>
         </div>
       </div>
 
@@ -570,20 +570,13 @@ onMounted(() => {
               </td>
               <td class="actions-cell">
                 <button class="btn-icon btn-generate-icon" title="Generar OT" @click="openGenerarOTModal(tarea)">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                    <path d="M9.5 13a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z"/>
-                  </svg>
+                  <span class="material-symbols-outlined" aria-hidden="true">order_approve</span>
                 </button>
                 <button class="btn-icon" title="Editar" @click="openEditModal(tarea)">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                     <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10z"/>
-                  </svg>
+                  <span class="material-symbols-outlined" aria-hidden="true">edit</span>
                 </button>
                 <button class="btn-icon btn-danger-icon" title="Eliminar" @click="deleteTarea(tarea.id)">
-                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                    <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
-                    <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
-                  </svg>
+                   <span class="material-symbols-outlined" aria-hidden="true">delete</span>
                 </button>
               </td>
             </tr>

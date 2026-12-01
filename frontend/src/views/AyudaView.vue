@@ -4,14 +4,14 @@ import { ref, computed } from 'vue'
 const seccionActiva = ref('sistema')
 
 const secciones = [
-  { id: 'guia', emoji: '📖', label: 'Guía de Usuario' },
-  { id: 'sistema', emoji: '🏥', label: 'El Sistema' },
-  { id: 'modulos', emoji: '🧩', label: 'Modulos' },
-  { id: 'entidades', emoji: '📦', label: 'Entidades' },
-  { id: 'rf', emoji: '📋', label: 'Requisitos RF' },
-  { id: 'archivos', emoji: '📁', label: 'Archivos' },
-  { id: 'hoja-ruta', emoji: '🧭', label: 'Hoja de Ruta' },
-  { id: 'pendientes', emoji: '🚧', label: 'Pendientes' }
+  { id: 'guia', icono: 'quick_reference', label: 'Guía de Usuario' },
+  { id: 'sistema', icono: 'factory', label: 'El Sistema' },
+  { id: 'modulos', icono: 'view_module', label: 'Modulos' },
+  { id: 'entidades', icono: 'table_view', label: 'Entidades' },
+  { id: 'rf', icono: 'conditions', label: 'Requisitos RF' },
+  { id: 'archivos', icono: 'folder', label: 'Archivos' },
+  { id: 'hoja-ruta', icono: 'route', label: 'Hoja de Ruta' },
+  { id: 'pendientes', icono: 'rule', label: 'Pendientes' }
 ]
 
 // ─── Leyenda de estados de campo ───
@@ -681,13 +681,13 @@ function getEstadoClass(estado) {
   <div class="dashboard-container">
     <main class="content">
       <div class="help-header">
-        <h2>Ayuda del Sistema</h2>
+        <h2><span class="material-symbols-outlined icon-titulo" aria-hidden="true">help</span>Ayuda del Sistema</h2>
         <p class="help-subtitle">Guia de referencia completa de CMMS-BioAI</p>
       </div>
 
       <nav class="help-nav">
         <button v-for="sec in secciones" :key="sec.id" class="help-nav-btn" :class="{ 'help-nav-btn--active': seccionActiva === sec.id }" @click="seccionActiva = sec.id">
-          <span class="help-nav-emoji">{{ sec.emoji }}</span>
+          <span class="help-nav-emoji material-symbols-outlined" aria-hidden="true">{{ sec.icono }}</span>
           <span class="help-nav-label">{{ sec.label }}</span>
         </button>
       </nav>

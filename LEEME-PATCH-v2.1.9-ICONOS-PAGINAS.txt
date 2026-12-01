@@ -1,0 +1,141 @@
+================================================================================
+ CMMS-BioAI — PATCH v2.1.9
+ ICONOS MATERIAL SYMBOLS EN PAGINAS (parte 2 de la mejora estetica)
+ Extiende v2.1.8 (sidebar). Aplica limpio sobre commit 011a407 (v2.1.8).
+ 100% OFFLINE — sin CDN, sin backend, sin cambio de logica.
+================================================================================
+
+QUE HACE
+--------
+Amplia el sistema de iconos Material Symbols (Google Fonts) del sidebar
+(v2.1.8) a todas las paginas del sistema:
+
+1. FUENTE AMPLIADA (mismo archivo, mismo metodo que v2.1.8)
+   frontend/public/fonts/material-symbols/material-symbols-outlined.woff2
+   - De 14 a 36 iconos (6,512 bytes, era 3,328)
+   - Instancia opsz=24 / wght=400 / FILL=0 / GRAD=0 de la fuente variable
+     oficial de google/material-design-icons
+   - Ligaduras rlig podadas de 4,304 a las 36 secuencias exactas
+   - Verificado con HarfBuzz: 36/36 ligaduras correctas, 0 falsos positivos
+   - Los 36 nombres existen en el catalogo oficial (codepoints), incluido
+     history_2 (f3e6) — SIN sustituciones
+
+2. ICONO ANTES DEL TITULO DE CADA PAGINA (clase .icon-titulo)
+   Mismo icono que su entrada de menu, del tamano del titulo y con un
+   espacio para no ir pegado:
+     home (Inicio), devices (Equipos), settings_heart (Repuestos y
+     Herramientas), store (Proveedores), contract (Contratos),
+     order_approve (Ordenes), service_toolbox (Preventivo),
+     event_upcoming (Planificacion), model_training (Predictivo,
+     reemplaza el emoji), history (Historial), monitoring (Reportes),
+     engineering (Usuarios), help (Ayuda), settings (Configuracion)
+
+3. SIDEBAR (2 cambios pedidos)
+     PREVENTIVO: health_and_safety -> service_toolbox
+     PREDICTIVO: alarm             -> model_training
+
+4. COLUMNA ACCIONES (SVGs Bootstrap -> Material Symbols, mismo tamano 16px)
+     VER (ojo)              -> visibility
+     EDITAR (lapiz)         -> edit
+     ELIMINAR (basurero)    -> delete
+     VER HISTORIAL (reloj)  -> history_2
+     DOCUMENTOS ADJUNTOS    -> description
+   Paginas: Equipos, Proveedores, Contratos, Inventario (repuestos y
+   herramientas), Ordenes, Preventivo.
+   Peculiares:
+     Gestionar Contactos (Proveedores)     -> contact_phone
+     Acciones de Flujo / estado (Ordenes)  -> flowchart
+     Generar OT (Preventivo)               -> order_approve
+   Historial: botones de texto "Detalle"/"Eliminar" -> visibility / delete
+   Modal de Documentos (DocumentosAdjuntos.vue): Ver/Abrir -> visibility,
+     Descargar -> download, Eliminar -> delete
+
+5. BOTONES "+" (add_box)
+   - Botones cuadrados "+" (btn-icon-only) de Equipos, Proveedores,
+     Ordenes, Inventario (repuestos y herramientas) y Contratos:
+     ahora boton con icono add_box (title/tooltip conservado)
+   - Botones de texto "+ Nueva Tarea", "+ Registro Manual",
+     "+ Nuevo Usuario", "+ Crear primer contrato": icono add_box + texto
+
+6. BOTONES "CARGAR" (upload)
+   Los 5 botones "Cargar Excel" (Equipos, Proveedores, Contratos,
+   Inventario x2): icono upload + texto "Cargar Excel"
+
+7. PESTANAS DE AYUDA (8)
+     Guia de Usuario -> quick_reference      El Sistema   -> factory
+     Modulos         -> view_module          Entidades    -> table_view
+     Requisitos RF   -> conditions           Archivos     -> folder
+     Hoja de Ruta    -> route                Pendientes   -> rule
+
+8. PESTANAS DE CONFIGURACION (5) + botones internos
+     Capa 1 BD      -> database             Capa 2 Escaneo -> document_search
+     Capa 3 Backup  -> backup_table         Datos TEST     -> reset_wrench
+     Configuracion  -> settings
+   Botones: Escanear .meta.json -> document_search,
+     Cargar datos TEST -> reset_wrench, Guardar Configuracion -> settings
+
+ARCHIVOS DEL PATCH (copiar respetando las rutas sobre D:\cmmsbioai)
+-------------------------------------------------------------------
+  frontend/public/fonts/material-symbols/material-symbols-outlined.woff2
+  frontend/src/assets/material-symbols.css
+  frontend/src/components/Sidebar.vue
+  frontend/src/components/DocumentosAdjuntos.vue
+  frontend/src/views/AyudaView.vue
+  frontend/src/views/ConfiguracionView.vue
+  frontend/src/views/ContratosView.vue
+  frontend/src/views/EquiposView.vue
+  frontend/src/views/HistorialView.vue
+  frontend/src/views/HomeDashboard.vue
+  frontend/src/views/InventarioView.vue
+  frontend/src/views/OrdenesView.vue
+  frontend/src/views/PlanificacionView.vue
+  frontend/src/views/PredictivoView.vue
+  frontend/src/views/PreventivoView.vue
+  frontend/src/views/ProveedoresView.vue
+  frontend/src/views/ReportesView.vue
+  frontend/src/views/UsuariosView.vue
+  backend/versiones.txt
+  logica/menus e iconos.txt
+
+  NOTA: frontend/src/main.js NO cambia (ya importa material-symbols.css
+  desde v2.1.8).
+
+INSTALACION
+-----------
+  1. Copiar los archivos del patch sobre D:\cmmsbioai (mismas rutas).
+  2. (Opcional, recomendado) npm run build en frontend\ para regenerar dist.
+  3. npm run dev y verificar visualmente.
+
+DONDE SE GUARDAN LOS ICONOS (pregunta del usuario)
+--------------------------------------------------
+  - El archivo unico de la fuente: frontend/public/fonts/material-symbols/
+    material-symbols-outlined.woff2 (6,512 bytes, 36 glifos).
+  - El CSS que la registra y la clase de uso: frontend/src/assets/
+    material-symbols.css, importado por frontend/src/main.js.
+  - NO hay un archivo por icono: es UNA fuente con "ligaduras". En los
+    .vue se escribe <span class="material-symbols-outlined">visibility</span>
+    y el navegador dibuja el glifo (igual que dibuja letras de una fuente
+    de texto). Para agregar un icono nuevo hay que regenerar el woff2
+    (los scripts quedan en scripts/ del sandbox; el metodo esta documentado
+    en la cabecera de material-symbols.css).
+
+GARANTIAS / LIMITES
+-------------------
+  - Sin tocar logica: rutas, permisos, items del menu, handlers @click,
+    :title y :disabled quedan intactos; solo cambia el markup del icono.
+  - Sin backend. Sin fonts.googleapis.com ni fonts.gstatic.com (verificado
+    en navegador headless bloqueando ambos dominios: document.fonts.check
+    = true con red solo localhost).
+  - Se conservan a proposito (fuera del alcance pedido): emojis de las
+    tarjetas internas de Ayuda (modulos/pendientes), badge de pausa,
+    botones de exportacion Excel/CSV y lupa de los buscadores.
+
+VERIFICACION EN SANDBOX (detalle en VERIFICACION-v2.1.9-sandbox.txt)
+--------------------------------------------------------------------
+  - npm run build OK (vite 8.3.2, 126 modulos)
+  - HarfBuzz: 36/36 ligaduras, 0 falsos positivos (star/menu/favorite/
+    search NO colapsan a icono)
+  - Navegador headless (vite preview + red bloqueada): fuente cargada,
+    icono de titulo mide 24px@24px (glifo real), capturas de Equipos,
+    Ayuda y Configuracion correctas
+================================================================================

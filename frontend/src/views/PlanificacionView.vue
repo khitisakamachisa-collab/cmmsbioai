@@ -577,7 +577,7 @@ onMounted(() => { fetchData() })
 
     <main class="content">
       <div class="top-bar">
-        <h2>Planificación de Mantenimiento</h2>
+        <h2><span class="material-symbols-outlined icon-titulo" aria-hidden="true">event_upcoming</span>Planificación de Mantenimiento</h2>
         <div class="top-bar-actions">
           <button class="btn-hoy" @click="irHoy">Hoy</button>
         </div>

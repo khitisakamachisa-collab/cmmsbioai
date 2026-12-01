@@ -940,7 +940,7 @@ onMounted(async () => {
 
     <main class="content">
       <div class="top-bar">
-        <h2>Listado de Órdenes de Trabajo</h2>
+        <h2><span class="material-symbols-outlined icon-titulo" aria-hidden="true">order_approve</span>Listado de Órdenes de Trabajo</h2>
         <div class="top-bar-actions">
           <div class="search-wrapper">
             <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
@@ -948,7 +948,7 @@ onMounted(async () => {
             </svg>
             <input v-model="searchQuery" type="search" class="search-input" placeholder="Titulo, equipo, ID..." autocomplete="off">
           </div>
-          <button class="btn-primary btn-icon-only" @click="openCreateModal" title="Nueva Orden">+</button>
+          <button class="btn-primary btn-icon-only" @click="openCreateModal" title="Nueva Orden"><span class="material-symbols-outlined" aria-hidden="true">add_box</span></button>
         </div>
       </div>
 
@@ -986,11 +986,11 @@ onMounted(async () => {
             <td><small>{{ formatFechaHora(ot) }}</small></td>
             <td><small :class="{ 'vencida': isVencida(ot) }">{{ ot.fecha_vencimiento ? formatFecha(ot.fecha_vencimiento) : '—' }}</small></td>
             <td class="actions-cell">
-              <button class="btn-icon btn-flow" title="Acciones de Flujo (estado)" @click="abrirFlujo(ot)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M5.52.359A.5.5 0 0 1 6 0h4a.5.5 0 0 1 .474.658L8.694 6H12.5a.5.5 0 0 1 .395.807l-7 9a.5.5 0 0 1-.873-.454L6.823 9.5H3.5a.5.5 0 0 1-.48-.641l2.5-8.5z"/></svg></button>
-              <button class="btn-icon btn-view" title="Ver Detalles" @click="openViewModal(ot)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8zM8 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg></button>
-              <button class="btn-icon btn-edit" :title="isOTCerrada(ot) ? 'OT cerrada (solo lectura)' : 'Editar'" :disabled="isOTCerrada(ot)" @click="openEditModal(ot)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325z"/></svg></button>
-              <button class="btn-icon btn-delete" title="Eliminar" @click="deleteOrden(ot.id)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/><path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/></svg></button>
-              <button class="btn-icon btn-doc" title="Documentos Adjuntos" @click="openDocsModal(ot)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M9.293 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4.707A1 1 0 0 0 13.707 4L10 .293A1 1 0 0 0 9.293 0zM9.5 3.5v-2l3 3h-2a1 1 0 0 1-1-1z"/></svg></button>
+              <button class="btn-icon btn-flow" title="Acciones de Flujo (estado)" @click="abrirFlujo(ot)"><span class="material-symbols-outlined" aria-hidden="true">flowchart</span></button>
+              <button class="btn-icon btn-view" title="Ver Detalles" @click="openViewModal(ot)"><span class="material-symbols-outlined" aria-hidden="true">visibility</span></button>
+              <button class="btn-icon btn-edit" :title="isOTCerrada(ot) ? 'OT cerrada (solo lectura)' : 'Editar'" :disabled="isOTCerrada(ot)" @click="openEditModal(ot)"><span class="material-symbols-outlined" aria-hidden="true">edit</span></button>
+              <button class="btn-icon btn-delete" title="Eliminar" @click="deleteOrden(ot.id)"><span class="material-symbols-outlined" aria-hidden="true">delete</span></button>
+              <button class="btn-icon btn-doc" title="Documentos Adjuntos" @click="openDocsModal(ot)"><span class="material-symbols-outlined" aria-hidden="true">description</span></button>
             </td>
           </tr>
         </tbody>

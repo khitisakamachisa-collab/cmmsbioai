@@ -367,7 +367,7 @@ onMounted(() => {
 
     <main class="content">
       <div class="top-bar">
-        <h2>Reportes y Estadísticas</h2>
+        <h2><span class="material-symbols-outlined icon-titulo" aria-hidden="true">monitoring</span>Reportes y Estadísticas</h2>
         <div class="top-bar-actions">
           <label class="filter-label">Desde:</label>
           <input v-model="fechaDesde" type="date" class="filter-date" @change="loadActiveReport()">

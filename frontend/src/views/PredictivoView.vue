@@ -263,7 +263,7 @@ onMounted(cargarTodo)
     <!-- ================= Header ================= -->
     <header class="pred-header">
       <div>
-        <h1 class="pred-titulo">🧠 Módulo Predictivo — Bombas de Infusión</h1>
+        <h1 class="pred-titulo"><span class="material-symbols-outlined icon-titulo" aria-hidden="true">model_training</span>Módulo Predictivo — Bombas de Infusión</h1>
         <p class="pred-subtitulo">
           Modelo híbrido interpretable (PLN + RUL + XAI/SHAP) · arquitectura offline-first · RF07
         </p>

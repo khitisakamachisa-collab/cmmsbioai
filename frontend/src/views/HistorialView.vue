@@ -204,7 +204,7 @@ onMounted(() => {
 
     <main class="content">
       <div class="top-bar">
-        <h2>Historial de Mantenimiento</h2>
+        <h2><span class="material-symbols-outlined icon-titulo" aria-hidden="true">history</span>Historial de Mantenimiento</h2>
         <div class="top-bar-actions">
           <input
             v-model="searchQuery"
@@ -226,7 +226,7 @@ onMounted(() => {
             <option value="calibracion">Calibración</option>
             <option value="otro">Otro</option>
           </select>
-          <button class="btn-primary" @click="openCreateModal">+ Registro Manual</button>
+          <button class="btn-primary" @click="openCreateModal"><span class="material-symbols-outlined" aria-hidden="true">add_box</span>Registro Manual</button>
         </div>
       </div>
 
@@ -287,8 +287,8 @@ onMounted(() => {
               </div>
             </div>
             <div class="timeline-actions">
-              <button class="btn-icon-sm" title="Ver Detalle" @click="openDetailModal(evento)">Detalle</button>
-              <button class="btn-icon-sm btn-danger-sm" title="Eliminar" @click="deleteEvento(evento.id)">Eliminar</button>
+              <button class="btn-icon-sm" title="Ver Detalle" @click="openDetailModal(evento)"><span class="material-symbols-outlined" aria-hidden="true">visibility</span></button>
+              <button class="btn-icon-sm btn-danger-sm" title="Eliminar" @click="deleteEvento(evento.id)"><span class="material-symbols-outlined" aria-hidden="true">delete</span></button>
             </div>
           </div>
         </div>

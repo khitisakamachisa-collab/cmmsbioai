@@ -67,8 +67,8 @@ onMounted(() => {
 
     <main class="content">
       <div class="top-bar">
-        <h2>Gestión de Usuarios y Técnicos</h2>
-        <button class="btn-primary" @click="showModal = true">+ Nuevo Usuario</button>
+        <h2><span class="material-symbols-outlined icon-titulo" aria-hidden="true">engineering</span>Gestión de Usuarios y Técnicos</h2>
+        <button class="btn-primary" @click="showModal = true"><span class="material-symbols-outlined" aria-hidden="true">add_box</span>Nuevo Usuario</button>
       </div>
 
       <table>

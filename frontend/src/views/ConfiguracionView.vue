@@ -43,11 +43,11 @@ const verificarModoTest = inject('verificarModoTest', null)
 
 // ─── Tabs ───
 const tabs = [
-  { id: 'capa1', label: 'Capa 1 — BD', icon: '💾' },
-  { id: 'capa2', label: 'Capa 2 — Escaneo', icon: '🔍' },
-  { id: 'capa3', label: 'Capa 3 — Backup', icon: '📦' },
-  { id: 'test', label: 'Datos TEST', icon: '🧪' },
-  { id: 'config', label: 'Configuración', icon: '🛠️' }
+  { id: 'capa1', label: 'Capa 1 — BD', icon: 'database' },
+  { id: 'capa2', label: 'Capa 2 — Escaneo', icon: 'document_search' },
+  { id: 'capa3', label: 'Capa 3 — Backup', icon: 'backup_table' },
+  { id: 'test', label: 'Datos TEST', icon: 'reset_wrench' },
+  { id: 'config', label: 'Configuración', icon: 'settings' }
 ]
 
 // ─── Helpers ───
@@ -383,7 +383,7 @@ const dirLabels = {
   <div class="dashboard-container">
 
     <main class="content">
-      <h2>Configuración del Sistema</h2>
+      <h2><span class="material-symbols-outlined icon-titulo" aria-hidden="true">settings</span>Configuración del Sistema</h2>
 
       <!-- Toast -->
       <div v-if="toast.show" class="toast" :class="'toast--' + toast.type">
@@ -399,7 +399,7 @@ const dirLabels = {
           :class="{ 'config-tab--active': tabActiva === tab.id }"
           @click="tabActiva = tab.id"
         >
-          <span class="tab-icon">{{ tab.icon }}</span>
+          <span class="tab-icon material-symbols-outlined" aria-hidden="true">{{ tab.icon }}</span>
           <span class="tab-label">{{ tab.label }}</span>
         </button>
       </nav>
@@ -436,7 +436,7 @@ const dirLabels = {
           </ul>
           <div class="btn-row">
             <button class="btn btn--primary" @click="escanear" :disabled="escaneando">
-              {{ escaneando ? 'Escaneando...' : '🔍 Escanear .meta.json' }}
+              <span class="material-symbols-outlined icon-enlinea" aria-hidden="true">document_search</span> {{ escaneando ? 'Escaneando...' : 'Escanear .meta.json' }}
             </button>
             <button
               v-if="escaneoResultado && (escaneoResultado.resumen.total_huerfanos > 0 || escaneoResultado.resumen.total_imagenes_faltantes > 0)"
@@ -596,7 +596,7 @@ const dirLabels = {
       <!-- ═══════════ DATOS TEST ═══════════ -->
       <section v-if="tabActiva === 'test'" class="config-section">
         <div class="config-card">
-          <h3>🧪 Datos TEST — Cargar datos de ejemplo</h3>
+          <h3><span class="material-symbols-outlined icon-enlinea" aria-hidden="true">reset_wrench</span>Datos TEST — Cargar datos de ejemplo</h3>
           <p>Carga datos de ejemplo en la base de datos para probar el sistema sin tener que crear todo a mano. Útil para:</p>
           <ul class="test-features">
             <li><strong>Testing:</strong> verificar que todas las funcionalidades funcionan correctamente</li>
@@ -625,7 +625,7 @@ const dirLabels = {
 
           <div class="btn-row">
             <button class="btn btn--primary" @click="cargarDatosTest" :disabled="cargandoTest">
-              {{ cargandoTest ? '⏳ Cargando...' : '🧪 Cargar datos TEST' }}
+              <span class="material-symbols-outlined icon-enlinea" aria-hidden="true">reset_wrench</span> {{ cargandoTest ? '⏳ Cargando...' : 'Cargar datos TEST' }}
             </button>
           </div>
         </div>
@@ -805,7 +805,7 @@ const dirLabels = {
         <div class="config-card config-card--actions">
           <div class="btn-row">
             <button class="btn btn--primary" @click="guardarConfig" :disabled="guardandoConfig">
-              {{ guardandoConfig ? 'Guardando...' : '💾 Guardar Configuración' }}
+              <span class="material-symbols-outlined icon-enlinea" aria-hidden="true">settings</span> {{ guardandoConfig ? 'Guardando...' : 'Guardar Configuración' }}
             </button>
             <button class="btn btn--secondary" @click="resetConfig">
               ↩️ Revertir cambios

@@ -382,7 +382,7 @@ onMounted(() => {
 
     <main class="content">
       <div class="home-header">
-        <h2>Panel de Control</h2>
+        <h2><span class="material-symbols-outlined icon-titulo" aria-hidden="true">home</span>Panel de Control</h2>
         <p class="home-subtitle">Resumen general del sistema CMMS-BioAI</p>
       </div>
 

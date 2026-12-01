@@ -1,17 +1,63 @@
-cambiar los iconoes del proyector con elementos de 
-https://fonts.google.com
+Iconos Material Symbols (Google Fonts) — CMMS-BioAI
+100% OFFLINE: frontend/public/fonts/material-symbols/material-symbols-outlined.woff2
+(subset de 36 iconos, generado con scripts/generar_fuente.py, verificado con HarfBuzz)
 
-INICIO -> home
-EQUIPOS -> Device Swoosh Star
-REPUESTOS --> Settings Heart
-PROVEEDORES --> Store
-CONTRATOS --> Contract
-ORDENES --> Order Approve
-PREVENTIVO --> Health And Safety
-PLANIFICACION --> Event Upcoming
-PREDICTIVO --> 
-HISTORIAL -->
-REPORTES -->
-USUARIOS --> Engineering
-AYUDA -->
-CONFIGURACION -->
+ACTUALIZADO v2.1.9 — MAPA COMPLETO FINAL
+=========================================
+
+MENU LATERAL (Sidebar.vue) — y su mismo icono antes del titulo de cada pagina:
+INICIO        -> home
+EQUIPOS       -> devices
+REPUESTOS     -> settings_heart
+PROVEEDORES   -> store
+CONTRATOS     -> contract
+ORDENES       -> order_approve
+PREVENTIVO    -> service_toolbox        (v2.1.9: antes health_and_safety)
+PLANIFICACION -> event_upcoming
+PREDICTIVO    -> model_training         (v2.1.9: antes alarm)
+HISTORIAL     -> history
+REPORTES      -> monitoring
+USUARIOS      -> engineering
+AYUDA         -> help
+CONFIGURACION -> settings
+
+COLUMNA ACCIONES (todas las paginas):
+VER (ojo)              -> visibility
+EDITAR (lapiz)         -> edit
+BORRAR (basurero)      -> delete
+HISTORIAL (reloj)      -> history_2           (existe en el catalogo: f3e6)
+DOCUMENTOS ADJUNTOS    -> description
+
+ICONOS PECULIARES:
+GESTIONAR CONTACTOS (Proveedores)   -> contact_phone
+ACCIONES DE FLUJO / estado (OT)     -> flowchart
+GENERAR OT (Preventivo)             -> order_approve
+
+PESTANAS DE AYUDA (AyudaView.vue):
+GUIA DE USUARIO -> quick_reference
+EL SISTEMA      -> factory
+MODULOS         -> view_module
+ENTIDADES       -> table_view
+REQUISITOS RF   -> conditions
+ARCHIVOS        -> folder
+HOJA DE RUTA    -> route
+PENDIENTES      -> rule
+
+PESTANAS DE CONFIGURACION (ConfiguracionView.vue):
+CAPA 1 BD      -> database
+CAPA 2 ESCANEO -> document_search
+CAPA 3 BACKUP  -> backup_table
+DATOS TEST     -> reset_wrench
+CONFIGURACION  -> settings
+
+BOTONES:
++ Nuevo / + (cuadrado) -> add_box
+CARGAR (Excel)         -> upload
+EXTRA modal documentos -> download (Descargar), visibility (Ver/Abrir), delete (Eliminar)
+
+NOTAS v2.1.9:
+- Los titulos de pagina llevan SU icono del menu antes del texto,
+  mismo tamano del titulo + un espacio (clase .icon-titulo).
+- Conservados a proposito (fuera del alcance pedido): emojis de las
+  tarjetas internas de Ayuda (modulos/pendientes), badge de pausa,
+  botones de exportacion Excel/CSV y lupa de los buscadores.

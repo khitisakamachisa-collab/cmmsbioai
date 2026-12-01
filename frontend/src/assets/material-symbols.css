@@ -1,17 +1,26 @@
 /*
  * Material Symbols Outlined — subset local (100% offline, sin CDN).
- * CMMS-BioAI v2.1.8 — patch de iconos del sidebar.
+ * CMMS-BioAI v2.1.9 — parte 2: iconos de paginas (extends v2.1.8 sidebar).
  *
- * Fuente subseteada: 14 iconos del menu lateral, en un unico archivo
- * woff2 de ~3 KB generado desde la fuente variable oficial de
- * google/material-design-icons (canal oficial de Google Fonts),
- * instanciada en opsz=24, wght=400, FILL=0, GRAD=0 y con la feature
- * de ligaduras (rlig) podada a las 14 secuencias usadas.
+ * Fuente subseteada: 36 iconos en un unico archivo woff2 de ~6.5 KB
+ * generado desde la fuente variable oficial de google/material-design-icons
+ * (canal oficial de Google Fonts), instanciada en opsz=24, wght=400,
+ * FILL=0, GRAD=0 y con la feature de ligaduras (rlig) podada a las
+ * 36 secuencias exactas usadas (verificado con HarfBuzz: 36/36 ligaduras,
+ * 0 falsos positivos).
  *
  * Uso: <span class="material-symbols-outlined">nombre_icono</span>
- * Iconos disponibles en este subset: home, devices, settings_heart,
- * store, contract, order_approve, health_and_safety, event_upcoming,
- * alarm, history, monitoring, engineering, help, settings.
+ * Iconos disponibles en este subset (36):
+ *   Menu / titulos .. home, devices, settings_heart, store, contract,
+ *                     order_approve, service_toolbox, event_upcoming,
+ *                     model_training, history, monitoring, engineering,
+ *                     help, settings
+ *   Acciones ........ visibility, edit, delete, history_2, description,
+ *                     contact_phone, flowchart, download
+ *   Ayuda ........... quick_reference, factory, view_module, table_view,
+ *                     conditions, folder, route, rule
+ *   Configuracion ... database, document_search, backup_table, reset_wrench
+ *   Botones ......... add_box, upload
  */
 
 @font-face {
@@ -38,4 +47,45 @@
   font-feature-settings: 'liga', 'rlig';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── v2.1.9: icono antes del titulo de pagina ──
+   Mismo tamaño que el titulo (font-size: inherit) + un espacio
+   (margin-right) para que no quede pegado al texto. */
+.material-symbols-outlined.icon-titulo {
+  font-size: inherit;
+  margin-right: 0.4em;
+  vertical-align: -0.12em;
+}
+
+/* ── v2.1.9: columna de acciones ──
+   Misma caja que los SVG de 16px (btn-icon) y 14px (btn-icon-sm,
+   botones del modal de documentos) que reemplazan. */
+.btn-icon .material-symbols-outlined {
+  font-size: 16px;
+}
+.btn-icon-sm .material-symbols-outlined,
+.btn-doc-action .material-symbols-outlined {
+  font-size: 14px;
+}
+
+/* ── v2.1.9: botones "Cargar ..." (icono upload + texto) ── */
+.btn-import .material-symbols-outlined {
+  font-size: 16px;
+  margin-right: 0.4em;
+  vertical-align: -0.15em;
+}
+
+/* ── v2.1.9: botones "+" / "+ Nuevo ..." (add_box) ── */
+.btn-primary .material-symbols-outlined {
+  font-size: 20px;
+  margin-right: 0.35em;
+  vertical-align: -0.22em;
+}
+
+/* ── v2.1.9: icono en linea dentro de h3 / botones (p.ej. Configuracion) ── */
+.material-symbols-outlined.icon-enlinea {
+  font-size: 1.1rem;
+  margin-right: 0.35em;
+  vertical-align: -0.15em;
 }
